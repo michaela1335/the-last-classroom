@@ -1,0 +1,2914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Last Classroom: 17 Levels of Fear</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #000;
+            font-family: 'Courier New', Courier, monospace;
+            user-select: none;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* Overlays */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, rgba(20, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.98) 100%);
+            color: #e8e8e8;
+            z-index: 20;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* HUD */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+            display: none;
+            text-shadow: 2px 2px 2px #000;
+            color: #fff;
+        }
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 5px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(0, 0, 0, 0.8);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .hud-text {
+            position: absolute;
+            font-size: 20px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        #health-counter { top: 20px; right: 24px; color: #55ff55; }
+        #paper-counter { top: 20px; left: 24px; color: #f5e6a3; }
+        #glue-counter { top: 52px; left: 24px; color: #88ddff; }
+        #boss-hud {
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ff2222;
+            font-size: 22px;
+            text-shadow: 0 0 10px #ff0000;
+            display: none;
+            text-align: center;
+        }
+        #boss-hp-bar-bg {
+            width: 320px;
+            height: 14px;
+            background: #220000;
+            border: 2px solid #880000;
+            border-radius: 6px;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+        #boss-hp-bar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #880000, #ff1111);
+            transition: width 0.2s ease-out;
+        }
+        #cooldown-timer { bottom: 24px; right: 24px; color: #44bbff; }
+        #objective-hint {
+            bottom: 24px;
+            left: 24px;
+            font-size: 16px;
+            color: #cccccc;
+            max-width: 45vw;
+        }
+        #interaction-prompt {
+            bottom: 22vh;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+            text-align: center;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.55);
+            padding: 6px 14px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            display: none;
+        }
+
+        /* Assembled Note Overlay (T Toggle) */
+        #note-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: min(380px, 86vw);
+            background: #e6d8b5;
+            color: #1a110a;
+            padding: 20px;
+            border-radius: 6px;
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.95), inset 0 0 30px rgba(90, 60, 20, 0.35);
+            border: 2px solid #7a5c32;
+            z-index: 15;
+            display: none;
+            pointer-events: none;
+            font-family: 'Courier New', Courier, monospace;
+            text-align: center;
+        }
+        #note-overlay h2 {
+            margin: 0 0 10px 0;
+            font-size: 19px;
+            color: #3a2410;
+            border-bottom: 1px dashed #664422;
+            padding-bottom: 6px;
+        }
+        #principal-portrait-canvas {
+            width: 100%;
+            max-width: 280px;
+            height: auto;
+            border: 3px solid #4a3520;
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            display: block;
+            margin: 0 auto 10px auto;
+        }
+        #note-overlay p {
+            font-size: 14px;
+            line-height: 1.45;
+            margin: 6px 0;
+        }
+        #note-overlay h2 {
+            margin: 0 0 12px 0;
+            font-size: 22px;
+            color: #550000;
+            border-bottom: 1px dashed #664422;
+            padding-bottom: 6px;
+            text-align: center;
+        }
+        #note-overlay p {
+            font-size: 16px;
+            line-height: 1.55;
+            margin: 10px 0;
+        }
+        .glue-seam {
+            border-top: 2px dashed rgba(100, 180, 220, 0.7);
+            margin: 8px 0;
+        }
+
+        /* Subtitle Banner for Cutscenes */
+        #subtitle-box {
+            position: absolute;
+            bottom: 12vh;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.82);
+            color: #ffffff;
+            padding: 14px 28px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            font-size: 22px;
+            text-align: center;
+            z-index: 25;
+            display: none;
+            max-width: 80vw;
+            box-shadow: 0 0 25px rgba(0, 0, 0, 0.9);
+        }
+
+        button {
+            padding: 14px 32px;
+            font-size: 22px;
+            font-family: inherit;
+            font-weight: bold;
+            background: #660000;
+            color: white;
+            border: 2px solid #cc0000;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 16px;
+        }
+        button:hover {
+            background: #bb0000;
+            box-shadow: 0 0 20px #ff0000;
+            transform: scale(1.03);
+        }
+
+        h1 {
+            font-size: clamp(32px, 5vw, 54px);
+            color: #dd1111;
+            text-shadow: 0 0 15px #aa0000;
+            margin-bottom: 12px;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+        p.desc {
+            font-size: 17px;
+            max-width: 640px;
+            text-align: center;
+            line-height: 1.6;
+            color: #cccccc;
+        }
+
+        /* GPU-accelerated Cinematic Overlays */
+        .vignette {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+            background: radial-gradient(circle at center, transparent 52%, rgba(0, 0, 0, 0.88) 100%);
+        }
+        #damage-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 6;
+            background: radial-gradient(circle at center, rgba(180, 0, 0, 0.25) 0%, rgba(220, 0, 0, 0.85) 100%);
+            opacity: 0;
+        }
+        #white-flash {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 22;
+            background: #ffffff;
+            opacity: 0;
+            transition: opacity 1.2s ease-in-out;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <!-- Cinematic Overlays -->
+    <div id="vignette" class="vignette"></div>
+    <div id="damage-overlay"></div>
+    <div id="white-flash"></div>
+
+    <!-- Assembled Glued Note Overlay -->
+    <div id="note-overlay">
+        <h2>GLUED PHOTOGRAPH</h2>
+        <canvas id="principal-portrait-canvas" width="280" height="280"></canvas>
+        <p>"Principal Arthur — Teacher of the Year, before the 17th classroom."</p>
+        <p style="color:#660000; font-weight:bold;">[Press T again to put the picture away]</p>
+    </div>
+
+    <!-- Cutscene Subtitle Box -->
+    <div id="subtitle-box"></div>
+
+    <!-- UI Screens -->
+    <div id="start-screen" class="overlay">
+        <h1>THE LAST CLASSROOM</h1>
+        <p class="desc">
+            Escape the cursed school. Search the classrooms for <strong>3 Ripped Pieces</strong> and a <strong>Bottle of Glue</strong>.<br>
+            Once you have all 3 pieces and the glue, press <strong>T</strong> to glue the picture together, then press <strong>T</strong> again to confront the Principal in Room 17.<br><br>
+            <strong>Controls:</strong><br>
+            WASD - Move | Mouse - Look | SHIFT - Sprint | C - Crouch<br>
+            F - Flashlight | 1 - Equip Water Bottle | CLICK - Splash<br>
+            T - Glue / View Picture | ESC - Pause
+        </p>
+        <button id="play-btn">PLAY</button>
+    </div>
+
+    <div id="pause-screen" class="overlay hidden">
+        <h1>PAUSED</h1>
+        <p class="desc">Click anywhere on the screen to resume.</p>
+    </div>
+
+    <div id="game-over-screen" class="overlay hidden">
+        <h1 style="font-size: 64px;">GAME OVER</h1>
+        <p class="desc">The Principal claimed another student...</p>
+        <button onclick="location.reload()">TRY AGAIN</button>
+    </div>
+
+    <div id="victory-screen" class="overlay hidden">
+        <h1 style="color: #44ff66; text-shadow: 0 0 20px #00cc33; font-size: 64px;">YOU WIN!</h1>
+        <p class="desc">You defeated the Principal, broke the curse of the 17th classroom, and woke up safe in class.</p>
+        <button onclick="location.reload()">PLAY AGAIN</button>
+    </div>
+
+    <!-- HUD -->
+    <div id="hud">
+        <div id="crosshair"></div>
+        <div id="health-counter" class="hud-text">Health: 100</div>
+        <div id="paper-counter" class="hud-text">Papers: 0 / 3</div>
+        <div id="glue-counter" class="hud-text">Glue: 0 / 1</div>
+        <div id="boss-hud">
+            <div>THE PRINCIPAL</div>
+            <div id="boss-hp-bar-bg"><div id="boss-hp-bar"></div></div>
+        </div>
+        <div id="objective-hint" class="hud-text">Hint: Check Room 2, 3, 4, and 5 for the 3 ripped papers &amp; glue</div>
+        <div id="cooldown-timer" class="hud-text">Press 1 to Equip Bottle</div>
+        <div id="interaction-prompt" class="hud-text"></div>
+    </div>
+
+    <!-- Three.js Core -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        /**
+         * PointerLockControls - Self-contained FPS Camera Controller
+         */
+        class PointerLockControls extends THREE.EventDispatcher {
+            constructor(camera, domElement) {
+                super();
+                this.camera = camera;
+                this.domElement = domElement;
+                this.isLocked = false;
+                this.minPolarAngle = 0.05;
+                this.maxPolarAngle = Math.PI - 0.05;
+                this.pointerSpeed = 1.0;
+
+                const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+                const PI_2 = Math.PI / 2;
+
+                const onMouseMove = (event) => {
+                    if (this.isLocked === false) return;
+                    const movementX = event.movementX || event.mozMovementX || event.webkitMovementX || 0;
+                    const movementY = event.movementY || event.mozMovementY || event.webkitMovementY || 0;
+
+                    euler.setFromQuaternion(this.camera.quaternion);
+                    euler.y -= movementX * 0.002 * this.pointerSpeed;
+                    euler.x -= movementY * 0.002 * this.pointerSpeed;
+                    euler.x = Math.max(PI_2 - this.maxPolarAngle, Math.min(PI_2 - this.minPolarAngle, euler.x));
+                    this.camera.quaternion.setFromEuler(euler);
+                };
+
+                const onPointerlockChange = () => {
+                    if (document.pointerLockElement === this.domElement) {
+                        this.dispatchEvent({ type: 'lock' });
+                        this.isLocked = true;
+                    } else {
+                        this.dispatchEvent({ type: 'unlock' });
+                        this.isLocked = false;
+                    }
+                };
+
+                const onPointerlockError = () => {};
+
+                this.connect = () => {
+                    document.addEventListener('mousemove', onMouseMove);
+                    document.addEventListener('pointerlockchange', onPointerlockChange);
+                    document.addEventListener('pointerlockerror', onPointerlockError);
+                };
+
+                this.disconnect = () => {
+                    document.removeEventListener('mousemove', onMouseMove);
+                    document.removeEventListener('pointerlockchange', onPointerlockChange);
+                    document.removeEventListener('pointerlockerror', onPointerlockError);
+                };
+
+                this.getObject = () => this.camera;
+                this.lock = () => {
+                    try {
+                        const promise = this.domElement.requestPointerLock();
+                        if (promise && promise.catch) {
+                            promise.catch(() => { this.dispatchEvent({ type: 'fallback' }); });
+                        }
+                    } catch (e) {
+                        this.dispatchEvent({ type: 'fallback' });
+                    }
+                };
+                this.unlock = () => {
+                    if (document.pointerLockElement) document.exitPointerLock();
+                };
+                this.connect();
+            }
+        }
+
+        // --- GLOBAL VARIABLES ---
+        let scene, camera, renderer, controls;
+        let clock = new THREE.Clock();
+        const raycaster = new THREE.Raycaster();
+
+        let currentState = 'START';
+        let papersFound = 0;
+        let hasGlue = false;
+        let noteGlued = false;
+        let viewingNote = false;
+        let hasWarpedTo17 = false;
+        let bossFightActive = false;
+
+        const maxPapers = 3;
+        let playerHealth = 100;
+        let playerInvulnerableTimer = 0;
+
+        // Missing Global Constants, State Variables & Shared Geometries/Materials
+        const CELL_SIZE = 4;
+        const PLAYER_RADIUS = 0.28;
+        const MONSTER_SPEED_HALL = 3.2;
+        const MONSTER_SPEED_BOSS = 3.8;
+
+        let moveForward = false, moveBackward = false, moveLeft = false, moveRight = false;
+        let isSprinting = false, isCrouching = false;
+        const velocity = new THREE.Vector3();
+        const direction = new THREE.Vector3();
+
+        let collidableBoxes = [];
+        let monsterWallBoxes = [];
+        let interactables = [];
+        let splashParticles = [];
+
+        let rightArmGroup, bottleGroup, waterLevelMesh;
+        let monster, monsterHeadGroup, monsterJaw;
+        let isAttacking = false, attackTimer = 0, bottleCooldown = 0;
+        let isFlashlightOn = true, hasBottleEquipped = false;
+        let flashlight, ambientLight, hemiLight;
+
+        let monsterStunned = false, monsterStunTimer = 0;
+        let monsterHealth = 100, monsterDead = false;
+        let monsterFreezeTimer = 0, monsterCooldownFreeze = 0;
+
+        let room1SpawnPoint = new THREE.Vector3(8, 1.6, 14);
+        let room17OutsidePoint = new THREE.Vector3(20, 1.6, 100);
+        let room17InsidePoint = new THREE.Vector3(8, 1.6, 100);
+        let room17DoorObj = null;
+        let classroomDoors = [];
+        let wakeupRoomGroup = null;
+        let monsterHiddenUntilDoor = false;
+        let footstepTimer = 0, heartbeatTimer = 0, skitterTimer = 0;
+
+        let audioCtx = null, footstepNoiseBuffer = null, staticGainNode = null;
+
+        // Pre-allocated temporary vectors & bounding boxes
+        const _tempCenter = new THREE.Vector3();
+        const _tempSize = new THREE.Vector3();
+        const _tempBox = new THREE.Box3();
+        const _forwardVec = new THREE.Vector3();
+        const _rightVec = new THREE.Vector3();
+        const _upVec = new THREE.Vector3(0, 1, 0);
+        const _toMonster = new THREE.Vector3();
+        const _dirToPlayer = new THREE.Vector3();
+
+        // Shared Geometries & Materials
+        const sharedDropGeo = new THREE.SphereGeometry(0.025, 6, 6);
+        const sharedDropMat = new THREE.MeshBasicMaterial({ color: 0x55ccff, transparent: true, opacity: 0.85 });
+
+        const sharedFrameGeo = new THREE.BoxGeometry(4.4, 2.1, 0.08);
+        const sharedBoardGeo = new THREE.BoxGeometry(4.2, 1.9, 0.08);
+        const sharedChalkFrameMat = new THREE.MeshStandardMaterial({ color: 0x3a2210, roughness: 0.8 });
+        const sharedChalkBoardMat = new THREE.MeshStandardMaterial({ color: 0x112615, roughness: 0.9 });
+
+        const sharedDeskTopGeo = new THREE.BoxGeometry(0.95, 0.06, 0.65);
+        const sharedDeskLegGeo = new THREE.BoxGeometry(0.05, 0.75, 0.05);
+        const sharedDeskSeatGeo = new THREE.BoxGeometry(0.45, 0.05, 0.45);
+        const sharedSeatBackGeo = new THREE.BoxGeometry(0.45, 0.42, 0.05);
+        const sharedDeskWoodMat = new THREE.MeshStandardMaterial({ color: 0x7c5432, roughness: 0.7 });
+        const sharedDeskMetalMat = new THREE.MeshStandardMaterial({ color: 0x2c3034, roughness: 0.5, metalness: 0.6 });
+
+        const sharedDoorLeafGeo = new THREE.BoxGeometry(1.78, 3.8, 0.14);
+        const sharedDoorHandleGeo = new THREE.BoxGeometry(0.08, 0.25, 0.22);
+        const sharedDoorHandleMat = new THREE.MeshStandardMaterial({ color: 0xc8b273, metalness: 0.8, roughness: 0.3 });
+        const sharedDoorFrameSideGeo = new THREE.BoxGeometry(0.22, 4.0, 0.32);
+        const sharedDoorFrameTopGeo = new THREE.BoxGeometry(4.0, 0.22, 0.32);
+        const sharedDoorGlassGeo = new THREE.BoxGeometry(0.75, 1.35, 0.16);
+        const sharedDoorGlassMat = new THREE.MeshPhysicalMaterial({
+            color: 0x99b8c8,
+            transparent: true,
+            opacity: 0.45,
+            roughness: 0.25
+        });
+
+        const sharedLockerFrameGeo = new THREE.BoxGeometry(0.85, 2.5, 0.85);
+        const sharedLockerVentGeo = new THREE.BoxGeometry(0.45, 0.03, 0.02);
+
+        // UI Elements
+        const startScreen = document.getElementById('start-screen');
+        const pauseScreen = document.getElementById('pause-screen');
+        const hud = document.getElementById('hud');
+        const playBtn = document.getElementById('play-btn');
+        const interactionPrompt = document.getElementById('interaction-prompt');
+        const objectiveHint = document.getElementById('objective-hint');
+        const noteOverlay = document.getElementById('note-overlay');
+        const subtitleBox = document.getElementById('subtitle-box');
+        const bossHud = document.getElementById('boss-hud');
+        const bossHpBar = document.getElementById('boss-hp-bar');
+        const whiteFlash = document.getElementById('white-flash');
+        const vignetteEl = document.getElementById('vignette');
+
+        // --- PROCEDURAL HORROR TEXTURES (BLOOD-FREE ASHEN CORPSE SKIN) ---
+        function createPaleSkinTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#8b857c';
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Pale mottled skin shadows & gaunt creases (no red/blood)
+            for (let i = 0; i < 420; i++) {
+                const x = Math.random() * 256;
+                const y = Math.random() * 256;
+                const r = 3 + Math.random() * 14;
+                const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+                if (Math.random() > 0.4) {
+                    grad.addColorStop(0, 'rgba(110, 105, 96, 0.75)');
+                    grad.addColorStop(0.7, 'rgba(75, 72, 66, 0.4)');
+                    grad.addColorStop(1, 'rgba(50, 48, 44, 0)');
+                } else {
+                    grad.addColorStop(0, 'rgba(42, 40, 38, 0.85)');
+                    grad.addColorStop(1, 'rgba(42, 40, 38, 0)');
+                }
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Dark charcoal veins / wrinkled skin lines
+            ctx.strokeStyle = 'rgba(28, 28, 30, 0.7)';
+            ctx.lineWidth = 1.5;
+            for (let i = 0; i < 45; i++) {
+                ctx.beginPath();
+                let sx = Math.random() * 256;
+                let sy = Math.random() * 256;
+                ctx.moveTo(sx, sy);
+                for (let s = 0; s < 5; s++) {
+                    sx += (Math.random() - 0.5) * 28;
+                    sy += (Math.random() - 0.5) * 28;
+                    ctx.lineTo(sx, sy);
+                }
+                ctx.stroke();
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        function createNoiseTexture(size, scale, intensity) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const imgData = ctx.createImageData(size, size);
+            for (let i = 0; i < imgData.data.length; i += 4) {
+                const val = 255 - Math.floor(Math.random() * 255 * intensity);
+                imgData.data[i] = val;
+                imgData.data[i + 1] = val;
+                imgData.data[i + 2] = val;
+                imgData.data[i + 3] = 255;
+            }
+            ctx.putImageData(imgData, 0, 0);
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(scale, scale);
+            return tex;
+        }
+
+        // High-detail Cinderblock & Peeling Grime Wall Texture
+        function createDetailedWallTexture(repeatX, repeatY) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            // Base painted cinderblock plaster
+            ctx.fillStyle = '#757973';
+            ctx.fillRect(0, 0, 512, 512);
+
+            // Subtle grime mottling
+            for (let i = 0; i < 650; i++) {
+                const x = Math.random() * 512;
+                const y = Math.random() * 512;
+                const r = 4 + Math.random() * 26;
+                ctx.fillStyle = Math.random() > 0.5 ? 'rgba(42, 44, 40, 0.14)' : 'rgba(155, 160, 152, 0.1)';
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Cinderblock mortar grid lines
+            const rows = 8;
+            const cols = 4;
+            const rowH = 512 / rows;
+            const colW = 512 / cols;
+
+            ctx.strokeStyle = 'rgba(30, 32, 30, 0.72)';
+            ctx.lineWidth = 3;
+            for (let r = 0; r <= rows; r++) {
+                const y = r * rowH;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(512, y);
+                ctx.stroke();
+
+                const offset = (r % 2) * (colW * 0.5);
+                for (let c = 0; c <= cols; c++) {
+                    const x = (c * colW + offset) % 512;
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x, y + rowH);
+                    ctx.stroke();
+                }
+            }
+
+            // Lower hallway scuff marks & damp water stains near bottom
+            const stainGrad = ctx.createLinearGradient(0, 360, 0, 512);
+            stainGrad.addColorStop(0, 'rgba(20, 24, 18, 0)');
+            stainGrad.addColorStop(1, 'rgba(18, 22, 16, 0.55)');
+            ctx.fillStyle = stainGrad;
+            ctx.fillRect(0, 360, 512, 152);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(repeatX, repeatY);
+            return tex;
+        }
+
+        // High-detail Checkered School Linoleum Tile Floor Texture
+        function createDetailedFloorTexture(repeatX, repeatY) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            const tiles = 4;
+            const tileSize = 512 / tiles;
+
+            for (let r = 0; r < tiles; r++) {
+                for (let c = 0; c < tiles; c++) {
+                    const isAlt = (r + c) % 2 === 0;
+                    ctx.fillStyle = isAlt ? '#242c26' : '#181e1a';
+                    ctx.fillRect(c * tileSize, r * tileSize, tileSize, tileSize);
+
+                    // Speckled vinyl terrazzo flecks inside each tile
+                    for (let s = 0; s < 55; s++) {
+                        const sx = c * tileSize + Math.random() * tileSize;
+                        const sy = r * tileSize + Math.random() * tileSize;
+                        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(200, 210, 200, 0.14)' : 'rgba(10, 12, 10, 0.28)';
+                        ctx.fillRect(sx, sy, 2 + Math.random() * 2, 2 + Math.random() * 2);
+                    }
+                }
+            }
+
+            // Dark grout seams
+            ctx.strokeStyle = 'rgba(8, 10, 9, 0.85)';
+            ctx.lineWidth = 4;
+            for (let i = 0; i <= tiles; i++) {
+                const pos = i * tileSize;
+                ctx.beginPath();
+                ctx.moveTo(pos, 0);
+                ctx.lineTo(pos, 512);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(0, pos);
+                ctx.lineTo(512, pos);
+                ctx.stroke();
+            }
+
+            // Shoe scuff marks & grime streaks
+            ctx.strokeStyle = 'rgba(10, 10, 10, 0.35)';
+            ctx.lineWidth = 3;
+            for (let k = 0; k < 28; k++) {
+                ctx.beginPath();
+                const sx = Math.random() * 512;
+                const sy = Math.random() * 512;
+                ctx.moveTo(sx, sy);
+                ctx.quadraticCurveTo(sx + 18, sy + 8, sx + 34, sy - 6);
+                ctx.stroke();
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(repeatX, repeatY);
+            return tex;
+        }
+
+        function createChalkboardTexture(lines) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#112615';
+            ctx.fillRect(0, 0, 512, 256);
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+            for (let i = 0; i < 60; i++) {
+                ctx.fillRect(Math.random() * 512, Math.random() * 256, 40 + Math.random() * 80, 12);
+            }
+
+            ctx.fillStyle = 'rgba(235, 240, 235, 0.78)';
+            ctx.font = '24px Courier New';
+            ctx.textAlign = 'center';
+            lines.forEach((line, idx) => {
+                ctx.fillText(line, 256, 65 + idx * 42);
+            });
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createSignTexture(text, bgColor = '#3a2416', fontColor = '#f2e8d5') {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, 256, 128);
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(4, 4, 248, 120);
+            ctx.fillStyle = fontColor;
+            ctx.font = 'bold 34px Courier New';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 128, 64);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // Draw the Principal before he turned evil onto the glued picture canvas
+        function drawGoodPrincipalPortrait() {
+            const canvas = document.getElementById('principal-portrait-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            // Warm vintage studio photo backdrop
+            const bgGrad = ctx.createRadialGradient(140, 120, 20, 140, 140, 180);
+            bgGrad.addColorStop(0, '#c8d6e5');
+            bgGrad.addColorStop(1, '#687a8f');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, 280, 280);
+
+            // Suit shoulders & torso
+            ctx.fillStyle = '#222b38';
+            ctx.beginPath();
+            ctx.ellipse(140, 275, 95, 85, 0, Math.PI, 0);
+            ctx.fill();
+
+            // Crisp white dress shirt collar
+            ctx.fillStyle = '#f5f5f5';
+            ctx.beginPath();
+            ctx.moveTo(112, 195);
+            ctx.lineTo(140, 255);
+            ctx.lineTo(168, 195);
+            ctx.closePath();
+            ctx.fill();
+
+            // Neat blue striped tie
+            ctx.fillStyle = '#1e4d8c';
+            ctx.beginPath();
+            ctx.moveTo(133, 202);
+            ctx.lineTo(147, 202);
+            ctx.lineTo(151, 275);
+            ctx.lineTo(129, 275);
+            ctx.closePath();
+            ctx.fill();
+
+            // Neck
+            ctx.fillStyle = '#e5b893';
+            ctx.fillRect(124, 168, 32, 34);
+
+            // Friendly human head
+            ctx.fillStyle = '#f0c49e';
+            ctx.beginPath();
+            ctx.ellipse(140, 125, 46, 56, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Neatly parted brown hair with grey temples
+            ctx.fillStyle = '#4a3728';
+            ctx.beginPath();
+            ctx.ellipse(140, 86, 48, 26, 0, Math.PI, 0);
+            ctx.fill();
+            ctx.fillRect(93, 86, 10, 32);
+            ctx.fillRect(177, 86, 10, 32);
+
+            // Glasses & warm kind eyes
+            ctx.strokeStyle = '#332211';
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(108, 112, 26, 18);
+            ctx.strokeRect(146, 112, 26, 18);
+            ctx.beginPath();
+            ctx.moveTo(134, 120);
+            ctx.lineTo(146, 120);
+            ctx.stroke();
+
+            ctx.fillStyle = '#2b1d12';
+            ctx.beginPath();
+            ctx.arc(121, 121, 3.5, 0, Math.PI * 2);
+            ctx.arc(159, 121, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Gentle nose & warm smile
+            ctx.strokeStyle = '#b88662';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(140, 122);
+            ctx.lineTo(137, 138);
+            ctx.lineTo(143, 139);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#6b2c2c';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(140, 144, 16, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
+
+            // Ripped paper edges & translucent glue seams showing the 3 pieces were glued together
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([8, 4]);
+            ctx.beginPath();
+            ctx.moveTo(0, 95);
+            ctx.lineTo(115, 105);
+            ctx.lineTo(280, 88);
+            ctx.moveTo(0, 190);
+            ctx.lineTo(165, 182);
+            ctx.lineTo(280, 196);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // --- INITIALIZATION ---
+        function init() {
+            drawGoodPrincipalPortrait();
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x020203);
+            scene.fog = new THREE.FogExp2(0x020203, 0.095);
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 75);
+
+            renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.BasicShadowMap;
+            document.body.appendChild(renderer.domElement);
+
+            controls = new PointerLockControls(camera, document.body);
+            scene.add(controls.getObject());
+
+            // Horror Lighting
+            ambientLight = new THREE.AmbientLight(0x0a0a10, 0.14);
+            scene.add(ambientLight);
+
+            hemiLight = new THREE.HemisphereLight(0x161822, 0x080606, 0.18);
+            scene.add(hemiLight);
+
+            flashlight = new THREE.SpotLight(0xfff4e0, 2.6, 26, Math.PI / 5.2, 0.75, 1.7);
+            flashlight.position.set(0, 0, 0);
+            flashlight.target.position.set(0, 0, -1);
+            flashlight.castShadow = true;
+            flashlight.shadow.mapSize.width = 512;
+            flashlight.shadow.mapSize.height = 512;
+            flashlight.shadow.camera.near = 0.5;
+            flashlight.shadow.camera.far = 24;
+            camera.add(flashlight);
+            camera.add(flashlight.target);
+
+            buildPlayerViewmodel();
+            generateSchoolMap();
+            buildWakeupClassroom();
+
+            // Event Listeners
+            playBtn.addEventListener('click', () => {
+                startScreen.classList.add('hidden');
+                hud.style.display = 'block';
+                currentState = 'PLAYING';
+                initAudio();
+                controls.lock();
+            });
+            pauseScreen.addEventListener('click', () => {
+                if (currentState === 'PAUSED') {
+                    pauseScreen.classList.add('hidden');
+                    hud.style.display = 'block';
+                    currentState = 'PLAYING';
+                    controls.lock();
+                }
+            });
+
+            // Fallback mouse-drag look in case iframe blocks Pointer Lock API
+            let isDraggingLook = false;
+            let prevMouseX = 0, prevMouseY = 0;
+            const fallbackEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+            document.addEventListener('mousedown', (e) => {
+                if (currentState === 'PLAYING' && !controls.isLocked) {
+                    isDraggingLook = true;
+                    prevMouseX = e.clientX;
+                    prevMouseY = e.clientY;
+                }
+            });
+            document.addEventListener('mouseup', () => { isDraggingLook = false; });
+            document.addEventListener('mousemove', (e) => {
+                if (currentState === 'PLAYING' && !controls.isLocked && isDraggingLook) {
+                    const dx = e.clientX - prevMouseX;
+                    const dy = e.clientY - prevMouseY;
+                    prevMouseX = e.clientX;
+                    prevMouseY = e.clientY;
+                    fallbackEuler.setFromQuaternion(camera.quaternion);
+                    fallbackEuler.y -= dx * 0.004;
+                    fallbackEuler.x -= dy * 0.004;
+                    fallbackEuler.x = Math.max(-Math.PI / 2 + 0.05, Math.min(Math.PI / 2 - 0.05, fallbackEuler.x));
+                    camera.quaternion.setFromEuler(fallbackEuler);
+                }
+            });
+
+            controls.addEventListener('lock', () => {
+                if (currentState === 'PAUSED' || currentState === 'START' || currentState === 'PLAYING') {
+                    currentState = 'PLAYING';
+                    startScreen.classList.add('hidden');
+                    pauseScreen.classList.add('hidden');
+                    hud.style.display = 'block';
+                    initAudio();
+                }
+            });
+
+            controls.addEventListener('unlock', () => {
+                if (currentState === 'PLAYING') {
+                    currentState = 'PAUSED';
+                    pauseScreen.classList.remove('hidden');
+                    hud.style.display = 'none';
+                }
+            });
+
+            document.addEventListener('keydown', onKeyDown);
+            document.addEventListener('keyup', onKeyUp);
+            document.addEventListener('mousedown', onMouseDown);
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        // --- WEB AUDIO SYNTHESIS ---
+        function initAudio() {
+            if (audioCtx) {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                return;
+            }
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+            // Deep ominous school drone
+            const humOsc = audioCtx.createOscillator();
+            humOsc.type = 'sawtooth';
+            humOsc.frequency.setValueAtTime(36, audioCtx.currentTime);
+            const humFilter = audioCtx.createBiquadFilter();
+            humFilter.type = 'lowpass';
+            humFilter.frequency.value = 95;
+            const humGain = audioCtx.createGain();
+            humGain.gain.setValueAtTime(0.22, audioCtx.currentTime);
+            humOsc.connect(humFilter);
+            humFilter.connect(humGain);
+            humGain.connect(audioCtx.destination);
+            humOsc.start();
+
+            // Shared noise buffer for footsteps, splashes & static
+            const bufferSize = audioCtx.sampleRate * 1.5;
+            footstepNoiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const output = footstepNoiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+
+            // Analog radio static when Boiled Principal is close
+            const noiseSource = audioCtx.createBufferSource();
+            noiseSource.buffer = footstepNoiseBuffer;
+            noiseSource.loop = true;
+
+            const staticFilter = audioCtx.createBiquadFilter();
+            staticFilter.type = 'bandpass';
+            staticFilter.frequency.value = 1800;
+            staticFilter.Q.value = 2.5;
+
+            staticGainNode = audioCtx.createGain();
+            staticGainNode.gain.value = 0.01;
+
+            noiseSource.connect(staticFilter);
+            staticFilter.connect(staticGainNode);
+            staticGainNode.connect(audioCtx.destination);
+            noiseSource.start();
+        }
+
+        function playHeartbeat(intensity) {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            // Lub-dub double thump
+            [0, 0.16].forEach((offset, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(idx === 0 ? 62 : 48, now + offset);
+                osc.frequency.exponentialRampToValueAtTime(24, now + offset + 0.14);
+
+                const vol = Math.min(0.65, intensity * (idx === 0 ? 0.55 : 0.4));
+                gain.gain.setValueAtTime(vol, now + offset);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.15);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now + offset);
+                osc.stop(now + offset + 0.16);
+            });
+        }
+
+        function playSkitterSound(distance) {
+            if (!audioCtx || !footstepNoiseBuffer) return;
+            const now = audioCtx.currentTime;
+            const vol = Math.max(0.02, Math.min(0.32, (22 - distance) / 22 * 0.32));
+
+            const src = audioCtx.createBufferSource();
+            src.buffer = footstepNoiseBuffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 650 + Math.random() * 550;
+            filter.Q.value = 3.0;
+
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            src.start(now, Math.random() * 0.8, 0.06);
+        }
+
+        function playFootstep() {
+            if (!audioCtx || !footstepNoiseBuffer) return;
+            const noiseSource = audioCtx.createBufferSource();
+            noiseSource.buffer = footstepNoiseBuffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = isSprinting ? 550 : 280;
+
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(isSprinting ? 0.24 : 0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.09);
+
+            noiseSource.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            noiseSource.start(0, 0, 0.1);
+        }
+
+        function playSound(type) {
+            if (!audioCtx) return;
+
+            if (type === 'splash') {
+                if (footstepNoiseBuffer) {
+                    const noise = audioCtx.createBufferSource();
+                    noise.buffer = footstepNoiseBuffer;
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(1100, audioCtx.currentTime);
+                    filter.frequency.exponentialRampToValueAtTime(350, audioCtx.currentTime + 0.35);
+                    const nGain = audioCtx.createGain();
+                    nGain.gain.setValueAtTime(0.65, audioCtx.currentTime);
+                    nGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.38);
+                    noise.connect(filter);
+                    filter.connect(nGain);
+                    nGain.connect(audioCtx.destination);
+                    noise.start(0, 0, 0.4);
+                }
+            } else if (type === 'pickup') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.14);
+                gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.15);
+            } else if (type === 'warp') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(120, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(900, audioCtx.currentTime + 0.7);
+                gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.75);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.75);
+            } else if (type === 'jumpscare') {
+                const osc1 = audioCtx.createOscillator();
+                const osc2 = audioCtx.createOscillator();
+                const osc3 = audioCtx.createOscillator();
+                osc1.type = 'sawtooth';
+                osc2.type = 'square';
+                osc3.type = 'sawtooth';
+                osc1.frequency.setValueAtTime(650, audioCtx.currentTime);
+                osc1.frequency.exponentialRampToValueAtTime(2800, audioCtx.currentTime + 1.4);
+                osc2.frequency.setValueAtTime(695, audioCtx.currentTime);
+                osc2.frequency.exponentialRampToValueAtTime(2950, audioCtx.currentTime + 1.4);
+                osc3.frequency.setValueAtTime(95, audioCtx.currentTime);
+                osc3.frequency.linearRampToValueAtTime(220, audioCtx.currentTime + 1.4);
+
+                const masterGain = audioCtx.createGain();
+                masterGain.gain.setValueAtTime(1.1, audioCtx.currentTime);
+                masterGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.5);
+
+                osc1.connect(masterGain);
+                osc2.connect(masterGain);
+                osc3.connect(masterGain);
+                masterGain.connect(audioCtx.destination);
+
+                osc1.start(); osc2.start(); osc3.start();
+                osc1.stop(audioCtx.currentTime + 1.5);
+                osc2.stop(audioCtx.currentTime + 1.5);
+                osc3.stop(audioCtx.currentTime + 1.5);
+            }
+        }
+
+        // --- REALISTIC WATER BOTTLE VIEWMODEL (CAP SIDE UP) ---
+        function buildPlayerViewmodel() {
+            rightArmGroup = new THREE.Group();
+            rightArmGroup.position.set(0.32, -0.34, -0.42);
+
+            bottleGroup = new THREE.Group();
+
+            const plasticMat = new THREE.MeshPhysicalMaterial({
+                color: 0xdff4ff,
+                transparent: true,
+                opacity: 0.45,
+                roughness: 0.08,
+                metalness: 0.05,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.05
+            });
+
+            const bodyGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.21, 14);
+            const bodyMesh = new THREE.Mesh(bodyGeo, plasticMat);
+            bottleGroup.add(bodyMesh);
+
+            const ribGeo = new THREE.TorusGeometry(0.0525, 0.003, 6, 14);
+            const ribOffsets = [-0.05, -0.015, 0.02, 0.055];
+            for (let i = 0; i < ribOffsets.length; i++) {
+                const rib = new THREE.Mesh(ribGeo, plasticMat);
+                rib.rotation.x = Math.PI / 2;
+                rib.position.y = ribOffsets[i];
+                bottleGroup.add(rib);
+            }
+
+            const labelMat = new THREE.MeshStandardMaterial({ color: 0x114488, roughness: 0.6 });
+            const labelMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.053, 0.053, 0.055, 14, 1, true), labelMat);
+            labelMesh.position.y = -0.005;
+            bottleGroup.add(labelMesh);
+
+            const waterMat = new THREE.MeshStandardMaterial({
+                color: 0x33aaff,
+                transparent: true,
+                opacity: 0.72,
+                roughness: 0.1
+            });
+            waterLevelMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.16, 12), waterMat);
+            waterLevelMesh.position.y = -0.02;
+            bottleGroup.add(waterLevelMesh);
+
+            const shoulderGeo = new THREE.CylinderGeometry(0.022, 0.052, 0.045, 14);
+            const shoulderMesh = new THREE.Mesh(shoulderGeo, plasticMat);
+            shoulderMesh.position.y = 0.127;
+            bottleGroup.add(shoulderMesh);
+
+            const neckGeo = new THREE.CylinderGeometry(0.021, 0.021, 0.025, 14);
+            const neckMesh = new THREE.Mesh(neckGeo, plasticMat);
+            neckMesh.position.y = 0.16;
+            bottleGroup.add(neckMesh);
+
+            const capMat = new THREE.MeshStandardMaterial({ color: 0x0066cc, roughness: 0.35 });
+            const capMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.028, 14), capMat);
+            capMesh.position.y = 0.184;
+            bottleGroup.add(capMesh);
+
+            bottleGroup.rotation.set(0.18, 0, 0.08);
+            bottleGroup.visible = false;
+
+            rightArmGroup.add(bottleGroup);
+            camera.add(rightArmGroup);
+        }
+
+        function spawnSplashParticles() {
+            const origin = new THREE.Vector3(0.24, -0.18, -0.55);
+            origin.applyMatrix4(camera.matrixWorld);
+
+            const forward = new THREE.Vector3();
+            camera.getWorldDirection(forward);
+
+            for (let i = 0; i < 18; i++) {
+                const drop = new THREE.Mesh(sharedDropGeo, sharedDropMat);
+                drop.position.copy(origin);
+
+                const spread = new THREE.Vector3(
+                    (Math.random() - 0.5) * 0.4,
+                    (Math.random() - 0.25) * 0.35,
+                    (Math.random() - 0.5) * 0.4
+                );
+                const vel = forward.clone().multiplyScalar(8 + Math.random() * 4).add(spread);
+
+                scene.add(drop);
+                splashParticles.push({ mesh: drop, vel: vel, life: 0.45 });
+            }
+        }
+
+        function updateSplashParticles(delta) {
+            for (let i = splashParticles.length - 1; i >= 0; i--) {
+                const p = splashParticles[i];
+                p.life -= delta;
+                if (p.life <= 0) {
+                    scene.remove(p.mesh);
+                    splashParticles.splice(i, 1);
+                } else {
+                    p.vel.y -= 14.0 * delta;
+                    p.mesh.position.addScaledVector(p.vel, delta);
+                }
+            }
+        }
+
+        // --- ENVIRONMENT BUILDERS ---
+        function createChalkboard(textLines) {
+            const boardGroup = new THREE.Group();
+            const frame = new THREE.Mesh(sharedFrameGeo, sharedChalkFrameMat);
+            const boardMat = textLines
+                ? new THREE.MeshStandardMaterial({ map: createChalkboardTexture(textLines), roughness: 0.9 })
+                : sharedChalkBoardMat;
+            const board = new THREE.Mesh(sharedBoardGeo, boardMat);
+            board.position.z = 0.02;
+            boardGroup.add(frame, board);
+            return boardGroup;
+        }
+
+        function createStudentDesk() {
+            const group = new THREE.Group();
+            const top = new THREE.Mesh(sharedDeskTopGeo, sharedDeskWoodMat);
+            top.position.set(0, 0.75, 0);
+
+            const leg1 = new THREE.Mesh(sharedDeskLegGeo, sharedDeskMetalMat); leg1.position.set(-0.42, 0.375, -0.27);
+            const leg2 = new THREE.Mesh(sharedDeskLegGeo, sharedDeskMetalMat); leg2.position.set(0.42, 0.375, -0.27);
+            const leg3 = new THREE.Mesh(sharedDeskLegGeo, sharedDeskMetalMat); leg3.position.set(-0.42, 0.375, 0.27);
+            const leg4 = new THREE.Mesh(sharedDeskLegGeo, sharedDeskMetalMat); leg4.position.set(0.42, 0.375, 0.27);
+
+            const seat = new THREE.Mesh(sharedDeskSeatGeo, sharedDeskWoodMat);
+            seat.position.set(0, 0.44, 0.52);
+            const chairBack = new THREE.Mesh(sharedSeatBackGeo, sharedDeskWoodMat);
+            chairBack.position.set(0, 0.65, 0.72);
+
+            group.add(top, leg1, leg2, leg3, leg4, seat, chairBack);
+            return group;
+        }
+
+        function createDoorLeaf(doorWoodMat, hingeSide) {
+            // hingeSide: +1 means hinged on left edge (extends +X), -1 means hinged on right edge (extends -X)
+            const leafPivot = new THREE.Group();
+            const doorMesh = new THREE.Mesh(sharedDoorLeafGeo, doorWoodMat);
+            doorMesh.position.set(hingeSide * 0.89, 1.9, 0);
+
+            // Recessed wooden door panel
+            const panelMat = new THREE.MeshStandardMaterial({ color: 0x362011, roughness: 0.9 });
+            const lowerPanel = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.4, 0.17), panelMat);
+            lowerPanel.position.set(0, -0.85, 0);
+            doorMesh.add(lowerPanel);
+
+            // Frosted upper classroom window pane
+            const glassPane = new THREE.Mesh(sharedDoorGlassGeo, sharedDoorGlassMat);
+            glassPane.position.set(0, 0.85, 0);
+            doorMesh.add(glassPane);
+
+            // Brass doorknob near the center seam
+            const handle = new THREE.Mesh(sharedDoorHandleGeo, sharedDoorHandleMat);
+            handle.position.set(hingeSide * 0.68, -0.05, 0);
+            doorMesh.add(handle);
+
+            leafPivot.add(doorMesh);
+            return leafPivot;
+        }
+
+        function createDoorFrame(frameMat) {
+            const frameGroup = new THREE.Group();
+            const leftJamb = new THREE.Mesh(sharedDoorFrameSideGeo, frameMat);
+            leftJamb.position.set(-1.95, 2.0, 0);
+
+            const rightJamb = new THREE.Mesh(sharedDoorFrameSideGeo, frameMat);
+            rightJamb.position.set(1.95, 2.0, 0);
+
+            const topHeader = new THREE.Mesh(sharedDoorFrameTopGeo, frameMat);
+            topHeader.position.set(0, 3.92, 0);
+
+            frameGroup.add(leftJamb, rightJamb, topHeader);
+            return frameGroup;
+        }
+
+        function createLocker(lockerMat, ventMat) {
+            const lockerGroup = new THREE.Group();
+            const frame = new THREE.Mesh(sharedLockerFrameGeo, lockerMat);
+            lockerGroup.add(frame);
+
+            for (let v = 0; v < 3; v++) {
+                const vent = new THREE.Mesh(sharedLockerVentGeo, ventMat);
+                vent.position.set(0, 0.7 - v * 0.08, 0.43);
+                lockerGroup.add(vent);
+            }
+            return lockerGroup;
+        }
+
+        function createGlueBottleProp() {
+            const group = new THREE.Group();
+            const body = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.11, 0.13, 0.34, 14),
+                new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.4 })
+            );
+            body.position.y = 0.17;
+
+            const label = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.116, 0.125, 0.16, 14),
+                new THREE.MeshStandardMaterial({ color: 0xdd4400, roughness: 0.5 })
+            );
+            label.position.y = 0.17;
+
+            const nozzle = new THREE.Mesh(
+                new THREE.ConeGeometry(0.045, 0.13, 12),
+                new THREE.MeshStandardMaterial({ color: 0xff6600, roughness: 0.3 })
+            );
+            nozzle.position.y = 0.40;
+
+            const glow = new THREE.PointLight(0x44ccff, 1.2, 4);
+            glow.position.set(0, 0.5, 0);
+
+            group.add(body, label, nozzle, glow);
+            group.userData = { isGlue: true };
+            body.userData = { isGlue: true, parentGroup: group };
+            label.userData = { isGlue: true, parentGroup: group };
+            nozzle.userData = { isGlue: true, parentGroup: group };
+            return group;
+        }
+
+        // --- THE PRINCIPAL (SPIDER-LIKE ARACHNID CRAWL & BLOOD-FREE ASHEN ANATOMY) ---
+        function createBoiledPrincipal() {
+            monster = new THREE.Group();
+
+            const fleshTex = createPaleSkinTexture();
+            const fleshMat = new THREE.MeshStandardMaterial({
+                map: fleshTex,
+                bumpMap: fleshTex,
+                bumpScale: 0.04,
+                roughness: 0.55,
+                metalness: 0.05
+            });
+            const charredSkinMat = new THREE.MeshStandardMaterial({
+                color: 0x3b3834,
+                bumpMap: fleshTex,
+                bumpScale: 0.03,
+                roughness: 0.65
+            });
+            const boneMat = new THREE.MeshStandardMaterial({
+                color: 0xd8d2c5,
+                roughness: 0.55
+            });
+            const tatteredSuitMat = new THREE.MeshStandardMaterial({
+                color: 0x111114,
+                roughness: 0.95
+            });
+            const darkTieMat = new THREE.MeshStandardMaterial({
+                color: 0x1a1a22,
+                roughness: 0.85
+            });
+
+            // Master body pivot suspended low like a spider abdomen/thorax
+            const bodyPivot = new THREE.Group();
+            bodyPivot.position.set(0, 0.44, 0);
+            monster.userData.bodyPivot = bodyPivot;
+            monster.add(bodyPivot);
+
+            // 1. EMACIATED TORSO & EXPOSED RIBCAGE
+            const torsoGroup = new THREE.Group();
+            torsoGroup.rotation.x = Math.PI * 0.48;
+            monster.userData.torso = torsoGroup;
+            bodyPivot.add(torsoGroup);
+
+            const upperChest = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.19, 0.34, 14), fleshMat);
+            upperChest.scale.set(1.2, 1.0, 0.7);
+            upperChest.position.set(0, 0.16, 0);
+            upperChest.castShadow = true;
+            torsoGroup.add(upperChest);
+
+            [-1, 1].forEach(side => {
+                const clavicle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.24, 8), boneMat);
+                clavicle.position.set(side * 0.13, 0.32, 0.13);
+                clavicle.rotation.z = side * 1.35;
+                clavicle.rotation.y = side * -0.25;
+                torsoGroup.add(clavicle);
+
+                const scapula = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.2, 0.035), charredSkinMat);
+                scapula.position.set(side * 0.14, 0.18, -0.15);
+                scapula.rotation.y = side * -0.3;
+                scapula.rotation.z = side * 0.15;
+                torsoGroup.add(scapula);
+            });
+
+            for (let r = 0; r < 5; r++) {
+                const yPos = 0.24 - r * 0.068;
+                const ribRadius = 0.21 - r * 0.014;
+                const ribRing = new THREE.Mesh(new THREE.TorusGeometry(ribRadius, 0.015, 6, 14, Math.PI * 1.45), boneMat);
+                ribRing.rotation.x = Math.PI / 2;
+                ribRing.rotation.z = -Math.PI * 0.22;
+                ribRing.scale.set(1.18, 0.75, 1.0);
+                ribRing.position.set(0, yPos, 0.02);
+                torsoGroup.add(ribRing);
+            }
+
+            [-1, 1].forEach(side => {
+                const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.42, 0.03), tatteredSuitMat);
+                lapel.position.set(side * 0.21, 0.14, 0.13);
+                lapel.rotation.z = side * -0.12;
+                torsoGroup.add(lapel);
+
+                const backCoat = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.48, 0.025), tatteredSuitMat);
+                backCoat.position.set(side * 0.13, 0.1, -0.16);
+                torsoGroup.add(backCoat);
+            });
+
+            const abdomen = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.30, 12), charredSkinMat);
+            abdomen.scale.set(1.05, 1.0, 0.65);
+            abdomen.position.set(0, -0.14, -0.02);
+            torsoGroup.add(abdomen);
+
+            const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.18, 12), tatteredSuitMat);
+            pelvis.scale.set(1.2, 1.0, 0.78);
+            pelvis.position.set(0, -0.34, 0);
+            torsoGroup.add(pelvis);
+
+            for (let s = 0; s < 7; s++) {
+                const v = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.075, 6), boneMat);
+                v.position.set(0, 0.32 - s * 0.105, -0.17);
+                v.rotation.x = -Math.PI / 2.2;
+                torsoGroup.add(v);
+            }
+
+            const tiePivot = new THREE.Group();
+            tiePivot.position.set(0, 0.30, 0.17);
+            const tieMesh = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.34, 0.015), darkTieMat);
+            tieMesh.position.set(0, -0.17, 0);
+            tiePivot.add(tieMesh);
+            tiePivot.rotation.x = -Math.PI * 0.42;
+            monster.userData.tie = tiePivot;
+            torsoGroup.add(tiePivot);
+
+            // 2. PALE CORPSE HEAD & CLEAN HOLLOW JAW (NO BLOOD)
+            monsterHeadGroup = new THREE.Group();
+            monsterHeadGroup.position.set(0, 0.14, 0.44);
+            bodyPivot.add(monsterHeadGroup);
+
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.105, 0.24, 10), fleshMat);
+            neck.position.set(0, -0.04, -0.06);
+            neck.rotation.x = Math.PI * 0.36;
+            monsterHeadGroup.add(neck);
+
+            const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 14), fleshMat);
+            cranium.scale.set(0.92, 1.14, 1.08);
+            cranium.position.set(0, 0.08, 0.04);
+            monsterHeadGroup.add(cranium);
+
+            const browRidge = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.036, 0.09), charredSkinMat);
+            browRidge.position.set(0, 0.11, 0.165);
+            monsterHeadGroup.add(browRidge);
+
+            [-1, 1].forEach(side => {
+                const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 10), fleshMat);
+                cheek.scale.set(0.9, 1.15, 1.1);
+                cheek.position.set(side * 0.095, 0.04, 0.145);
+                monsterHeadGroup.add(cheek);
+
+                const ear = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.07, 0.04), charredSkinMat);
+                ear.position.set(side * 0.135, 0.06, 0.03);
+                monsterHeadGroup.add(ear);
+            });
+
+            const nose = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.072, 6), charredSkinMat);
+            nose.position.set(0, 0.055, 0.195);
+            nose.rotation.x = Math.PI * 0.18;
+            monsterHeadGroup.add(nose);
+
+            const upperMaxilla = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.068, 0.07, 10), fleshMat);
+            upperMaxilla.scale.set(1.05, 1.0, 1.12);
+            upperMaxilla.position.set(0, 0.005, 0.14);
+            monsterHeadGroup.add(upperMaxilla);
+
+            // Hollow sunken eyes with pinpoint white pupils (no red blood glow)
+            const socketMat = new THREE.MeshBasicMaterial({ color: 0x050507 });
+            const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xd8dcd6 });
+            const pupilMat = new THREE.MeshBasicMaterial({ color: 0x050505 });
+
+            [-1, 1].forEach(side => {
+                const socket = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 10), socketMat);
+                socket.position.set(side * 0.058, 0.082, 0.175);
+                monsterHeadGroup.add(socket);
+
+                const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.021, 10, 10), eyeWhiteMat);
+                eyeball.position.set(side * 0.058, 0.082, 0.192);
+                monsterHeadGroup.add(eyeball);
+
+                const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 8), pupilMat);
+                pupil.position.set(side * 0.058, 0.082, 0.211);
+                monsterHeadGroup.add(pupil);
+            });
+
+            // Clean dark hollow jaw & pale teeth (zero blood)
+            monsterJaw = new THREE.Group();
+            monsterJaw.position.set(0, 0.01, 0.08);
+            monsterHeadGroup.add(monsterJaw);
+
+            const mouthCavity = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.12, 0.10), socketMat);
+            mouthCavity.position.set(0, -0.04, 0.04);
+            monsterJaw.add(mouthCavity);
+
+            const jawLeft = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.095, 0.12), fleshMat);
+            jawLeft.position.set(-0.062, -0.05, 0.04);
+            const jawRight = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.095, 0.12), fleshMat);
+            jawRight.position.set(0.062, -0.05, 0.04);
+            const chin = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.045, 0.05), fleshMat);
+            chin.position.set(0, -0.088, 0.095);
+            monsterJaw.add(jawLeft, jawRight, chin);
+
+            for (let t = -3; t <= 3; t++) {
+                const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.024, 5), boneMat);
+                tooth.position.set(t * 0.014, -0.025, 0.095);
+                monsterJaw.add(tooth);
+            }
+
+            // 3. SPIDER-LIKE SPLAYED LIMBS (FIRMLY CONNECTED INTO TORSO & PELVIS SOCKETS)
+            function buildSpiderArm(side) {
+                const shoulder = new THREE.Group();
+                shoulder.position.set(side * 0.14, 0.04, 0.20);
+
+                // Shoulder socket & inner collar connecting arm directly into ribcage
+                const shoulderSocket = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), charredSkinMat);
+                shoulder.add(shoulderSocket);
+
+                const shoulderCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, 0.14, 8), tatteredSuitMat);
+                shoulderCollar.rotation.z = side * Math.PI / 2;
+                shoulderCollar.position.set(side * -0.04, 0, 0);
+                shoulder.add(shoulderCollar);
+
+                // Upper arm splays OUTWARD and UPWARD from socket (0,0,0) to elbow (side*0.42, 0.24, 0.08)
+                const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.036, 0.50, 8), tatteredSuitMat);
+                upperArm.position.set(side * 0.21, 0.12, 0.04);
+                upperArm.rotation.z = side * -1.05;
+                upperArm.rotation.x = 0.16;
+                upperArm.castShadow = true;
+                shoulder.add(upperArm);
+
+                // High pointed spider elbow joint anchored at exact end of upper arm
+                const elbow = new THREE.Group();
+                elbow.position.set(side * 0.42, 0.24, 0.08);
+                shoulder.add(elbow);
+
+                const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), fleshMat);
+                elbow.add(elbowJoint);
+
+                // Long spindly forearm angling steeply DOWN from elbow (0,0,0) to floor
+                const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.022, 0.70, 8), fleshMat);
+                forearm.position.set(side * 0.07, -0.34, 0.04);
+                forearm.rotation.z = side * 0.20;
+                forearm.rotation.x = 0.11;
+                forearm.castShadow = true;
+                elbow.add(forearm);
+
+                const handPivot = new THREE.Group();
+                handPivot.position.set(side * 0.14, -0.68, 0.08);
+                elbow.add(handPivot);
+
+                const palm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.10), charredSkinMat);
+                palm.position.set(0, 0.012, 0.03);
+                handPivot.add(palm);
+
+                for (let f = -1; f <= 1; f++) {
+                    const claw = new THREE.Mesh(new THREE.ConeGeometry(0.01, 0.08, 4), boneMat);
+                    claw.position.set(f * 0.024, 0.012, 0.10);
+                    claw.rotation.x = Math.PI / 2;
+                    handPivot.add(claw);
+                }
+
+                return { shoulder, elbow, handPivot };
+            }
+
+            function buildSpiderLeg(side) {
+                const hip = new THREE.Group();
+                hip.position.set(side * 0.12, 0.0, -0.26);
+
+                // Hip socket & inner collar connecting leg directly into pelvis
+                const hipSocket = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 10), tatteredSuitMat);
+                hip.add(hipSocket);
+
+                const hipCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.068, 0.14, 8), tatteredSuitMat);
+                hipCollar.rotation.z = side * Math.PI / 2;
+                hipCollar.position.set(side * -0.04, 0, 0);
+                hip.add(hipCollar);
+
+                // Thigh splays OUTWARD and UPWARD from hip (0,0,0) to knee (side*0.44, 0.28, -0.08)
+                const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.040, 0.54, 8), tatteredSuitMat);
+                thigh.position.set(side * 0.22, 0.14, -0.04);
+                thigh.rotation.z = side * -1.01;
+                thigh.rotation.x = -0.15;
+                thigh.castShadow = true;
+                hip.add(thigh);
+
+                // High pointed spider knee joint anchored at exact end of thigh
+                const knee = new THREE.Group();
+                knee.position.set(side * 0.44, 0.28, -0.08);
+                hip.add(knee);
+
+                const kneeJoint = new THREE.Mesh(new THREE.SphereGeometry(0.044, 8, 8), fleshMat);
+                knee.add(kneeJoint);
+
+                // Long spindly shin reaching DOWN from knee (0,0,0) to floor
+                const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.024, 0.74, 8), fleshMat);
+                shin.position.set(side * 0.07, -0.36, -0.04);
+                shin.rotation.z = side * 0.19;
+                shin.rotation.x = -0.11;
+                shin.castShadow = true;
+                knee.add(shin);
+
+                const footPivot = new THREE.Group();
+                footPivot.position.set(side * 0.14, -0.72, -0.08);
+                knee.add(footPivot);
+
+                const foot = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.03, 0.15), charredSkinMat);
+                foot.position.set(0, 0.015, 0.04);
+                footPivot.add(foot);
+
+                return { hip, knee, footPivot };
+            }
+
+            monster.userData.armL = buildSpiderArm(-1);
+            monster.userData.armR = buildSpiderArm(1);
+            monster.userData.legL = buildSpiderLeg(-1);
+            monster.userData.legR = buildSpiderLeg(1);
+
+            bodyPivot.add(
+                monster.userData.armL.shoulder,
+                monster.userData.armR.shoulder,
+                monster.userData.legL.hip,
+                monster.userData.legR.hip
+            );
+
+            scene.add(monster);
+            monster.position.set(5 * CELL_SIZE, 0, 21 * CELL_SIZE);
+        }
+
+        // --- MAP GENERATION ---
+        function generateSchoolMap() {
+            const gw = 11, gh = 33;
+            const grid = [];
+            for (let i = 0; i < gh; i++) grid.push(new Array(gw).fill(1));
+
+            // Main central corridor
+            for (let z = 2; z < gh - 2; z++) {
+                grid[z][5] = 0;
+            }
+
+            const rooms = [];
+            let roomCounter = 1;
+
+            const wallTex = createDetailedWallTexture(2, 2);
+            const floorTex = createDetailedFloorTexture(gw * 2, gh * 2);
+            const ceilingNoise = createNoiseTexture(256, 28, 0.25);
+
+            const wallMat = new THREE.MeshStandardMaterial({
+                map: wallTex,
+                bumpMap: wallTex,
+                bumpScale: 0.045,
+                roughness: 0.86
+            });
+
+            const floorMat = new THREE.MeshStandardMaterial({
+                map: floorTex,
+                bumpMap: floorTex,
+                bumpScale: 0.015,
+                roughness: 0.32,
+                metalness: 0.08
+            });
+
+            const ceilingMat = new THREE.MeshStandardMaterial({
+                color: 0x262826,
+                bumpMap: ceilingNoise,
+                bumpScale: 0.02,
+                roughness: 0.95
+            });
+
+            const doorWoodMat = new THREE.MeshStandardMaterial({
+                color: 0x56351e,
+                roughness: 0.78
+            });
+
+            const trimWoodMat = new THREE.MeshStandardMaterial({
+                color: 0x2a1a10,
+                roughness: 0.85
+            });
+
+            const lockerMat = new THREE.MeshStandardMaterial({
+                color: 0x3f4c54,
+                roughness: 0.45,
+                metalness: 0.7
+            });
+
+            const ventMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+
+            // Floor & Ceiling
+            const floor = new THREE.Mesh(new THREE.PlaneGeometry(gw * CELL_SIZE, gh * CELL_SIZE), floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.set((gw * CELL_SIZE) / 2 - CELL_SIZE / 2, 0, (gh * CELL_SIZE) / 2 - CELL_SIZE / 2);
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(gw * CELL_SIZE, gh * CELL_SIZE), ceilingMat);
+            ceiling.rotation.x = Math.PI / 2;
+            ceiling.position.set((gw * CELL_SIZE) / 2 - CELL_SIZE / 2, CELL_SIZE, (gh * CELL_SIZE) / 2 - CELL_SIZE / 2);
+            scene.add(ceiling);
+
+            // Flickering fluorescent hallway fixtures
+            const fixtureGeo = new THREE.BoxGeometry(0.5, 0.08, 1.4);
+            const fixtureMat = new THREE.MeshBasicMaterial({ color: 0xddeeff });
+            for (let z = 4; z < gh - 3; z += 6) {
+                const fixture = new THREE.Mesh(fixtureGeo, fixtureMat);
+                fixture.position.set(5 * CELL_SIZE, CELL_SIZE - 0.05, z * CELL_SIZE);
+                scene.add(fixture);
+
+                const hallLight = new THREE.PointLight(0xcfe0ff, 0.55, 13);
+                hallLight.position.set(5 * CELL_SIZE, CELL_SIZE - 0.35, z * CELL_SIZE);
+                scene.add(hallLight);
+            }
+
+            // Carve 17 Classrooms
+            for (let z = 3; z < gh - 2; z += 3) {
+                if (roomCounter > 17) break;
+                if (roomCounter <= 17) {
+                    carveRoom(grid, 1, z, 3, 2);
+                    rooms.push({ x: 1, z: z, id: roomCounter, doorX: 4, doorZ: z });
+                    grid[z][4] = 0;
+                    roomCounter++;
+                }
+                if (roomCounter <= 17) {
+                    carveRoom(grid, 7, z, 3, 2);
+                    rooms.push({ x: 7, z: z, id: roomCounter, doorX: 6, doorZ: z });
+                    grid[z][6] = 0;
+                    roomCounter++;
+                }
+            }
+
+            function carveRoom(g, sx, sz, w, h) {
+                for (let x = sx; x < sx + w; x++) {
+                    for (let z = sz; z < sz + h; z++) {
+                        g[z][x] = 0;
+                    }
+                }
+            }
+
+            // Build Walls, Baseboards, Chair-Rail Trim & Colliders
+            const wallGeo = new THREE.BoxGeometry(CELL_SIZE, CELL_SIZE, CELL_SIZE);
+            const baseboardGeo = new THREE.BoxGeometry(CELL_SIZE + 0.06, 0.22, CELL_SIZE + 0.06);
+            const chairRailGeo = new THREE.BoxGeometry(CELL_SIZE + 0.05, 0.1, CELL_SIZE + 0.05);
+
+            for (let z = 0; z < gh; z++) {
+                for (let x = 0; x < gw; x++) {
+                    if (grid[z][x] === 1) {
+                        const wall = new THREE.Mesh(wallGeo, wallMat);
+                        wall.position.set(x * CELL_SIZE, CELL_SIZE / 2, z * CELL_SIZE);
+                        wall.receiveShadow = true;
+                        scene.add(wall);
+
+                        // Dark wooden baseboard & mid-wall chair rail molding for depth
+                        const baseboard = new THREE.Mesh(baseboardGeo, trimWoodMat);
+                        baseboard.position.set(x * CELL_SIZE, 0.11, z * CELL_SIZE);
+                        scene.add(baseboard);
+
+                        const chairRail = new THREE.Mesh(chairRailGeo, trimWoodMat);
+                        chairRail.position.set(x * CELL_SIZE, 1.35, z * CELL_SIZE);
+                        scene.add(chairRail);
+
+                        wall.updateMatrixWorld();
+                        const wallBox = new THREE.Box3().setFromObject(wall);
+                        collidableBoxes.push(wallBox);
+                        monsterWallBoxes.push(wallBox);
+                    }
+                }
+            }
+
+            const teacherDeskGeo = new THREE.BoxGeometry(1.8, 0.88, 0.9);
+            const teacherDeskMat = new THREE.MeshStandardMaterial({ color: 0x3b2212, roughness: 0.75 });
+            const signGeo = new THREE.PlaneGeometry(1.5, 0.75);
+
+            // Populate all 17 Rooms
+            rooms.forEach(room => {
+                const cx = (room.x + 1) * CELL_SIZE;
+                const cz = (room.z + 0.5) * CELL_SIZE;
+
+                const signTex = createSignTexture(
+                    room.id === 17 ? "ROOM 17" : "Room " + room.id,
+                    room.id === 17 ? '#4a0000' : '#3a2416',
+                    room.id === 17 ? '#ff4444' : '#f2e8d5'
+                );
+                const sign = new THREE.Mesh(signGeo, new THREE.MeshBasicMaterial({ map: signTex }));
+                sign.position.set(room.doorX * CELL_SIZE, 2.75, room.doorZ * CELL_SIZE);
+                sign.rotation.y = room.doorX < 5 ? Math.PI / 2 : -Math.PI / 2;
+                scene.add(sign);
+
+                // Chalkboard mounted flush on the inner back wall
+                const boardLines = room.id === 17
+                    ? ["YOU FOUND THE 17TH ROOM", "HE IS AWAKE", "SPLASH HIM WITH WATER"]
+                    : null;
+                const chalkboard = createChalkboard(boardLines);
+                if (room.doorX < 5) {
+                    chalkboard.position.set(cx - 5.95, 1.9, cz);
+                    chalkboard.rotation.y = Math.PI / 2;
+                } else {
+                    chalkboard.position.set(cx + 5.95, 1.9, cz);
+                    chalkboard.rotation.y = -Math.PI / 2;
+                }
+                scene.add(chalkboard);
+
+                if (room.id === 1) {
+                    room1SpawnPoint.set(cx + 1.5, 1.6, cz);
+                } else if (room.id === 17) {
+                    room17OutsidePoint.set(5 * CELL_SIZE, 1.6, room.doorZ * CELL_SIZE);
+                    room17InsidePoint.set(cx, 1.6, cz);
+                } else {
+                    const teacherDesk = new THREE.Mesh(teacherDeskGeo, teacherDeskMat);
+                    teacherDesk.position.set(cx + (room.doorX < 5 ? -2.8 : 2.8), 0.44, cz - 1.2);
+                    scene.add(teacherDesk);
+                    teacherDesk.updateMatrixWorld();
+                    collidableBoxes.push(new THREE.Box3().setFromObject(teacherDesk));
+
+                    // Leave the center of Rooms 2, 3, 4, 5 clear so papers and glue are never hidden under desks
+                    const isItemRoom = [2, 3, 4, 5].includes(room.id);
+                    for (let r = 0; r < 2; r++) {
+                        for (let c = 0; c < 2; c++) {
+                            if (isItemRoom && c === 0) continue;
+                            const desk = createStudentDesk();
+                            const dx = cx + (c === 0 ? -1.4 : 1.4);
+                            const dz = cz + (r === 0 ? -1.3 : 1.3);
+                            desk.position.set(dx, 0, dz);
+                            desk.rotation.y = room.doorX < 5 ? -Math.PI / 2 : Math.PI / 2;
+                            scene.add(desk);
+                            desk.updateMatrixWorld();
+                            collidableBoxes.push(new THREE.Box3().setFromObject(desk));
+                        }
+                    }
+                }
+
+                // Centered Double Classroom Doors & Doorframe for every room
+                const doorCenterX = room.doorX * CELL_SIZE;
+                const doorCenterZ = room.doorZ * CELL_SIZE;
+
+                const doorFrame = createDoorFrame(trimWoodMat);
+                doorFrame.position.set(doorCenterX, 0, doorCenterZ);
+                doorFrame.rotation.y = Math.PI / 2;
+                scene.add(doorFrame);
+
+                // Double door container centered in the doorway opening (Z spans doorCenterZ - 1.8 to + 1.8)
+                const doubleDoorGroup = new THREE.Group();
+                doubleDoorGroup.position.set(doorCenterX, 0, doorCenterZ);
+                doubleDoorGroup.rotation.y = Math.PI / 2;
+                scene.add(doubleDoorGroup);
+
+                const leftLeaf = createDoorLeaf(doorWoodMat, 1);
+                leftLeaf.position.set(-1.8, 0, 0);
+
+                const rightLeaf = createDoorLeaf(doorWoodMat, -1);
+                rightLeaf.position.set(1.8, 0, 0);
+
+                doubleDoorGroup.add(leftLeaf, rightLeaf);
+
+                // Swing direction into the room (left rooms are -X, right rooms are +X)
+                const swingDir = room.doorX < 5 ? -1 : 1;
+                const startsOpen = (room.id === 1);
+                const openAngle = Math.PI / 2.2;
+
+                leftLeaf.rotation.y = startsOpen ? swingDir * openAngle : 0;
+                rightLeaf.rotation.y = startsOpen ? -swingDir * openAngle : 0;
+
+                const doorRecord = {
+                    group: doubleDoorGroup,
+                    leftLeaf: leftLeaf,
+                    rightLeaf: rightLeaf,
+                    swingDir: swingDir,
+                    openAngle: openAngle,
+                    roomId: room.id,
+                    isOpen: startsOpen,
+                    targetAngle: startsOpen ? openAngle : 0,
+                    locked: false,
+                    centerPos: new THREE.Vector3(doorCenterX, 1.8, doorCenterZ),
+                    box: new THREE.Box3()
+                };
+
+                // Attach door metadata to all child meshes for raycast clicking
+                doubleDoorGroup.traverse(child => {
+                    if (child.isMesh) {
+                        child.userData.doorRecord = doorRecord;
+                        interactables.push(child);
+                    }
+                });
+
+                doubleDoorGroup.updateMatrixWorld();
+                doorRecord.box.setFromObject(doubleDoorGroup);
+                classroomDoors.push(doorRecord);
+
+                if (room.id === 17) {
+                    room17DoorObj = doorRecord;
+                }
+            });
+
+            // Place the 3 Ripped Paper Pieces clearly visible in Room 2, Room 3, and Room 5
+            const paperTex = createSignTexture("Ripped Paper", '#f4e8c8', '#220000');
+            const paperGeo = new THREE.PlaneGeometry(0.75, 0.75);
+            const paperMat = new THREE.MeshBasicMaterial({ map: paperTex, side: THREE.DoubleSide });
+            const targetPaperRoomIds = [2, 3, 5];
+
+            targetPaperRoomIds.forEach(targetId => {
+                const targetRoom = rooms.find(r => r.id === targetId);
+                if (targetRoom) {
+                    const px = (targetRoom.x + 1) * CELL_SIZE;
+                    const pz = (targetRoom.z + 0.5) * CELL_SIZE;
+
+                    const paperGroup = new THREE.Group();
+                    paperGroup.position.set(px, 0.12, pz);
+
+                    const paper = new THREE.Mesh(paperGeo, paperMat);
+                    paper.rotation.x = -Math.PI / 2;
+                    paper.rotation.z = Math.random() * 0.5;
+                    paperGroup.add(paper);
+
+                    // Subtle warm glow so the ripped paper is always easy to spot in the dark
+                    const paperLight = new THREE.PointLight(0xffe6a3, 0.9, 4.5);
+                    paperLight.position.set(0, 0.45, 0);
+                    paperGroup.add(paperLight);
+
+                    paperGroup.userData = { isPaper: true };
+                    paper.userData = { isPaper: true, parentGroup: paperGroup };
+                    scene.add(paperGroup);
+                    interactables.push(paper);
+                }
+            });
+
+            // Place 1 Bottle of School Glue in Room 4 (right next to Rooms 2, 3, and 5)
+            const glueRoom = rooms.find(r => r.id === 4) || rooms[1];
+            const glueProp = createGlueBottleProp();
+            glueProp.position.set((glueRoom.x + 1) * CELL_SIZE, 0.02, (glueRoom.z + 0.5) * CELL_SIZE);
+            scene.add(glueProp);
+            interactables.push(glueProp);
+
+            // Hallway Lockers
+            for (let z = 4; z < gh - 4; z += 3) {
+                if (grid[z][4] === 1) {
+                    const locker = createLocker(lockerMat, ventMat);
+                    locker.position.set(5 * CELL_SIZE - 1.55, 1.25, z * CELL_SIZE);
+                    locker.rotation.y = Math.PI / 2;
+                    scene.add(locker);
+                    locker.updateMatrixWorld();
+                    collidableBoxes.push(new THREE.Box3().setFromObject(locker));
+                }
+            }
+
+            createBoiledPrincipal();
+            camera.position.copy(room1SpawnPoint);
+        }
+
+        // --- BRIGHT WAKE-UP CLASSROOM FOR ENDING CUTSCENE ---
+        function buildWakeupClassroom() {
+            wakeupRoomGroup = new THREE.Group();
+            wakeupRoomGroup.position.set(200, 0, 200);
+            wakeupRoomGroup.visible = false;
+
+            const floorMat = new THREE.MeshStandardMaterial({ color: 0x8b7355, roughness: 0.6 });
+            const wallMat = new THREE.MeshStandardMaterial({ color: 0xe8e2d0, roughness: 0.85 });
+
+            const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            wakeupRoomGroup.add(floor);
+
+            const backWall = new THREE.Mesh(new THREE.BoxGeometry(14, 4.5, 0.4), wallMat);
+            backWall.position.set(0, 2.25, -6);
+            wakeupRoomGroup.add(backWall);
+
+            const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.5, 14), wallMat);
+            leftWall.position.set(-7, 2.25, 0);
+            wakeupRoomGroup.add(leftWall);
+
+            const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.5, 14), wallMat);
+            rightWall.position.set(7, 2.25, 0);
+            wakeupRoomGroup.add(rightWall);
+
+            const board = createChalkboard([
+                "WELCOME BACK TO CLASS",
+                "TODAY'S LESSON: HISTORY",
+                "HAVE A GREAT DAY!"
+            ]);
+            board.position.set(0, 2.0, -5.74);
+            wakeupRoomGroup.add(board);
+
+            // Friendly Teacher
+            const teacher = new THREE.Group();
+            const shirtMat = new THREE.MeshStandardMaterial({ color: 0x336699 });
+            const pantsMat = new THREE.MeshStandardMaterial({ color: 0x222833 });
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d });
+
+            const tTorso = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.85, 0.28), shirtMat);
+            tTorso.position.y = 1.25;
+            const tLegs = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.85, 0.26), pantsMat);
+            tLegs.position.y = 0.425;
+            const tHead = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), skinMat);
+            tHead.position.y = 1.88;
+            teacher.add(tTorso, tLegs, tHead);
+            teacher.position.set(0, 0, -3.5);
+            wakeupRoomGroup.add(teacher);
+
+            // Player's Own Student Desk (so you wake up sitting right inside a desk!)
+            const playerDesk = createStudentDesk();
+            playerDesk.position.set(0, 0, 1.3);
+            wakeupRoomGroup.add(playerDesk);
+
+            // Notebook & pencil resting on the player's desk in front of them
+            const notebook = new THREE.Mesh(
+                new THREE.BoxGeometry(0.28, 0.02, 0.22),
+                new THREE.MeshStandardMaterial({ color: 0x3366aa, roughness: 0.7 })
+            );
+            notebook.position.set(0, 0.79, 1.25);
+            notebook.rotation.y = 0.08;
+            wakeupRoomGroup.add(notebook);
+
+            // Classmates sitting at neighboring desks
+            const kidColors = [0xcc4444, 0x44aa55, 0xddaa22, 0x8855cc];
+            const seatPositions = [
+                [-2.2, -1.2], [2.2, -1.2],
+                [-2.2, 1.3], [2.2, 1.3]
+            ];
+            seatPositions.forEach((pos, idx) => {
+                const desk = createStudentDesk();
+                desk.position.set(pos[0], 0, pos[1]);
+                wakeupRoomGroup.add(desk);
+
+                const kid = new THREE.Group();
+                const kBody = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.38, 0.55, 0.24),
+                    new THREE.MeshStandardMaterial({ color: kidColors[idx % kidColors.length] })
+                );
+                kBody.position.set(0, 0.72, 0.48);
+                const kHead = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), skinMat);
+                kHead.position.set(0, 1.12, 0.48);
+                kid.add(kBody, kHead);
+                kid.position.set(pos[0], 0, pos[1]);
+                wakeupRoomGroup.add(kid);
+            });
+
+            const sunLight = new THREE.PointLight(0xfff8e0, 2.2, 30);
+            sunLight.position.set(0, 4.0, 0);
+            wakeupRoomGroup.add(sunLight);
+
+            scene.add(wakeupRoomGroup);
+        }
+
+        function setDoorState(doorRec, open) {
+            if (!doorRec || doorRec.locked) return;
+            doorRec.isOpen = open;
+            doorRec.targetAngle = open ? doorRec.openAngle : 0;
+            playSound('pickup');
+
+            // If player opens Room 17's door after warping, reveal the Principal inside (door stays open until you step inside!)
+            if (doorRec.roomId === 17 && open && monsterHiddenUntilDoor && !bossFightActive) {
+                revealPrincipalInRoom17();
+            }
+        }
+
+        function revealPrincipalInRoom17() {
+            monsterHiddenUntilDoor = false;
+            monster.visible = true;
+            monster.position.set(room17InsidePoint.x + (room17InsidePoint.x < 5 * CELL_SIZE ? -2.2 : 2.2), 0, room17InsidePoint.z);
+            monster.lookAt(camera.position.x, 0, camera.position.z);
+            objectiveHint.innerText = "Walk inside Room 17 to confront the Principal!";
+        }
+
+        // --- WARP TO ROOM 17 & BOSS FIGHT TRIGGER ---
+        function warpOutsideRoom17() {
+            hasWarpedTo17 = true;
+            playSound('warp');
+
+            whiteFlash.style.transition = 'opacity 0.2s ease-in';
+            whiteFlash.style.opacity = '0.9';
+            setTimeout(() => {
+                whiteFlash.style.transition = 'opacity 1.0s ease-out';
+                whiteFlash.style.opacity = '0';
+            }, 220);
+
+            camera.position.copy(room17OutsidePoint);
+            const lookDir = new THREE.Vector3().subVectors(room17InsidePoint, room17OutsidePoint).normalize();
+            const targetYaw = Math.atan2(-lookDir.x, -lookDir.z);
+            camera.rotation.order = 'YXZ';
+            camera.rotation.set(0, targetYaw, 0);
+
+            // Make sure Room 17's door is closed and hide the Principal until you open the door!
+            if (room17DoorObj) {
+                room17DoorObj.isOpen = false;
+                room17DoorObj.targetAngle = 0;
+                room17DoorObj.leftLeaf.rotation.y = 0;
+                room17DoorObj.rightLeaf.rotation.y = 0;
+                room17DoorObj.locked = false;
+            }
+            monsterHiddenUntilDoor = true;
+            monster.visible = false;
+            monster.position.set(0, -50, 0);
+            monsterStunned = false;
+            monsterFreezeTimer = 0;
+            if (staticGainNode) staticGainNode.gain.value = 0;
+
+            objectiveHint.innerText = "Open Room 17's double doors to face the Principal!";
+            interactionPrompt.innerText = "The hallway is silent... Click Room 17's double doors to open them!";
+            interactionPrompt.style.display = 'block';
+            setTimeout(() => { interactionPrompt.style.display = 'none'; }, 4000);
+        }
+
+        function startRoom17BossFight() {
+            if (bossFightActive) return;
+            bossFightActive = true;
+
+            // Only seal Room 17's doors behind the player once they have actually stepped inside Room 17
+            if (room17DoorObj) {
+                room17DoorObj.isOpen = false;
+                room17DoorObj.targetAngle = 0;
+                room17DoorObj.locked = true;
+            }
+
+            monsterHealth = 100;
+            monsterDead = false;
+            monsterStunned = false;
+            monsterFreezeTimer = 0;
+            bossHud.style.display = 'block';
+            bossHpBar.style.width = '100%';
+            objectiveHint.innerText = "BOSS FIGHT: Splash the Principal 5 times (2s cooldown, 20 DMG)!";
+
+            if (!hasBottleEquipped) {
+                hasBottleEquipped = true;
+                bottleGroup.visible = true;
+            }
+            bottleCooldown = 0;
+        }
+
+        // --- CUTSCENES & JUMPSCARE ---
+        function triggerBossDefeatCutscene() {
+            currentState = 'BOSS_DEFEAT_CUTSCENE';
+            cutsceneTimer = 0;
+            bossHud.style.display = 'none';
+            monsterDead = true;
+            if (staticGainNode) staticGainNode.gain.value = 0;
+
+            // Collapse onto the floor
+            monster.userData.bodyPivot.position.y = 0.22;
+            monster.userData.bodyPivot.rotation.z = Math.PI / 2.2;
+            monsterJaw.rotation.x = 0.25;
+
+            subtitleBox.innerText = 'The Boiled Principal: "You have defeated me..."';
+            subtitleBox.style.display = 'block';
+        }
+
+        function startWakeupCutscene() {
+            currentState = 'WAKEUP_CUTSCENE';
+            cutsceneTimer = 0;
+
+            wakeupRoomGroup.visible = true;
+            scene.background = new THREE.Color(0xd8ecff);
+            scene.fog = new THREE.FogExp2(0xd8ecff, 0.015);
+            ambientLight.color.setHex(0xffffff);
+            ambientLight.intensity = 1.1;
+            hemiLight.intensity = 0.8;
+            flashlight.visible = false;
+            bottleGroup.visible = false;
+            hud.style.display = 'none';
+            vignetteEl.style.display = 'none';
+
+            // Seated directly inside the student desk chair (z = 201.78, behind the desktop at z = 201.3)
+            camera.position.set(200, 1.05, 201.78);
+            camera.lookAt(200, 1.55, 196.5);
+
+            subtitleBox.innerText = 'Teacher: "You were asleep for a while..."';
+            subtitleBox.style.display = 'block';
+
+            whiteFlash.style.transition = 'opacity 1.5s ease-out';
+            whiteFlash.style.opacity = '0';
+        }
+
+        function triggerJumpscare() {
+            currentState = 'JUMPSCARE';
+            if (controls.isLocked) controls.unlock();
+            jumpscareTimer = 0;
+            originalFOV = camera.fov;
+            if (staticGainNode) staticGainNode.gain.value = 0;
+
+            playSound('jumpscare');
+
+            const forward = new THREE.Vector3();
+            camera.getWorldDirection(forward);
+            forward.y = 0;
+            forward.normalize();
+
+            monster.position.copy(camera.position).addScaledVector(forward, 1.15);
+            monster.position.y = camera.position.y - 0.65;
+            monster.lookAt(camera.position.x, monster.position.y, camera.position.z);
+            monster.visible = true;
+            monsterJaw.rotation.x = 0.65;
+
+            flashlight.visible = true;
+            flashlight.color.setHex(0xff0000);
+            flashlight.intensity = 12;
+        }
+
+        // --- INPUT HANDLERS ---
+        function findTargetDoor() {
+            // 1. First check direct crosshair raycast
+            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+            const intersects = raycaster.intersectObjects(interactables, true);
+            for (let k = 0; k < intersects.length; k++) {
+                if (intersects[k].distance > 6.5) break;
+                if (intersects[k].object.userData.doorRecord) {
+                    return intersects[k].object.userData.doorRecord;
+                }
+            }
+
+            // 2. Fallback: find closest classroom door in front of the player within 5.5 units
+            camera.getWorldDirection(_forwardVec);
+            _forwardVec.y = 0;
+            _forwardVec.normalize();
+
+            let bestDoor = null;
+            let bestDist = 5.5;
+            for (let i = 0; i < classroomDoors.length; i++) {
+                const d = classroomDoors[i];
+                const dx = d.centerPos.x - camera.position.x;
+                const dz = d.centerPos.z - camera.position.z;
+                const dist = Math.hypot(dx, dz);
+                if (dist < bestDist) {
+                    const dot = (dx / dist) * _forwardVec.x + (dz / dist) * _forwardVec.z;
+                    if (dot > 0.45) {
+                        bestDist = dist;
+                        bestDoor = d;
+                    }
+                }
+            }
+            return bestDoor;
+        }
+
+        function onKeyDown(event) {
+            if (currentState !== 'PLAYING') return;
+            const key = event.code || event.key;
+
+            switch (key) {
+                case 'KeyW': case 'w': case 'W': moveForward = true; break;
+                case 'KeyA': case 'a': case 'A': moveLeft = true; break;
+                case 'KeyS': case 's': case 'S': moveBackward = true; break;
+                case 'KeyD': case 'd': case 'D': moveRight = true; break;
+                case 'ShiftLeft': case 'ShiftRight': case 'Shift': isSprinting = true; break;
+                case 'KeyC': case 'c': case 'C': isCrouching = true; break;
+                case 'KeyE': case 'e': case 'E': {
+                    const dRec = findTargetDoor();
+                    if (dRec) {
+                        if (dRec.locked) {
+                            interactionPrompt.innerText = "The door is sealed shut!";
+                            interactionPrompt.style.display = 'block';
+                            setTimeout(() => { interactionPrompt.style.display = 'none'; }, 1500);
+                        } else {
+                            setDoorState(dRec, !dRec.isOpen);
+                        }
+                    }
+                    break;
+                }
+                case 'KeyF': case 'f': case 'F':
+                    isFlashlightOn = !isFlashlightOn;
+                    flashlight.visible = isFlashlightOn;
+                    break;
+                case 'Digit1': case '1':
+                    if (!isAttacking) {
+                        hasBottleEquipped = !hasBottleEquipped;
+                        bottleGroup.visible = hasBottleEquipped;
+                    }
+                    break;
+                case 'KeyT': case 't': case 'T':
+                    handleNoteToggle();
+                    break;
+            }
+        }
+
+        function handleNoteToggle() {
+            if (!noteGlued) {
+                if (papersFound >= maxPapers && hasGlue) {
+                    noteGlued = true;
+                    viewingNote = true;
+                    noteOverlay.style.display = 'block';
+                    playSound('pickup');
+                    objectiveHint.innerText = "Press T again to put the note away and enter Room 17!";
+                } else {
+                    const missing = [];
+                    if (papersFound < maxPapers) missing.push(`${maxPapers - papersFound} more paper(s)`);
+                    if (!hasGlue) missing.push("the bottle of glue");
+                    interactionPrompt.innerText = `You still need ${missing.join(' and ')}!`;
+                    interactionPrompt.style.display = 'block';
+                    setTimeout(() => { interactionPrompt.style.display = 'none'; }, 2400);
+                }
+            } else {
+                viewingNote = !viewingNote;
+                noteOverlay.style.display = viewingNote ? 'block' : 'none';
+                if (!viewingNote && !hasWarpedTo17) {
+                    warpOutsideRoom17();
+                }
+            }
+        }
+
+        function onKeyUp(event) {
+            const key = event.code || event.key;
+            switch (key) {
+                case 'KeyW': case 'w': case 'W': moveForward = false; break;
+                case 'KeyA': case 'a': case 'A': moveLeft = false; break;
+                case 'KeyS': case 's': case 'S': moveBackward = false; break;
+                case 'KeyD': case 'd': case 'D': moveRight = false; break;
+                case 'ShiftLeft': case 'ShiftRight': case 'Shift': isSprinting = false; break;
+                case 'KeyC': case 'c': case 'C': isCrouching = false; break;
+            }
+        }
+
+        function onMouseDown(event) {
+            if (currentState !== 'PLAYING' || viewingNote) return;
+
+            if (event.button === 0) {
+                raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+                const intersects = raycaster.intersectObjects(interactables, true);
+                let interacted = false;
+
+                for (let k = 0; k < intersects.length; k++) {
+                    if (intersects[k].distance > 6.5) break;
+                    const hitObj = intersects[k].object;
+                    const targetObj = hitObj.userData.parentGroup || hitObj;
+
+                    if (hitObj.userData.doorRecord) {
+                        const dRec = hitObj.userData.doorRecord;
+                        if (dRec.locked) {
+                            interactionPrompt.innerText = "The door is sealed shut!";
+                            interactionPrompt.style.display = 'block';
+                            setTimeout(() => { interactionPrompt.style.display = 'none'; }, 1500);
+                        } else {
+                            setDoorState(dRec, !dRec.isOpen);
+                        }
+                        interacted = true;
+                        break;
+                    } else if (targetObj.userData.isPaper && intersects[k].distance < 4.5) {
+                        papersFound++;
+                        playSound('pickup');
+                        document.getElementById('paper-counter').innerText = `Papers: ${papersFound} / ${maxPapers}`;
+                        scene.remove(targetObj);
+                        interactables = interactables.filter(i => i !== hitObj && i !== targetObj);
+                        interacted = true;
+                        checkReadyToGlueHint();
+                        break;
+                    } else if (targetObj.userData.isGlue && intersects[k].distance < 4.5) {
+                        hasGlue = true;
+                        playSound('pickup');
+                        document.getElementById('glue-counter').innerText = `Glue: 1 / 1`;
+                        scene.remove(targetObj);
+                        interactables = interactables.filter(i => i !== hitObj && i !== targetObj);
+                        interacted = true;
+                        checkReadyToGlueHint();
+                        break;
+                    }
+                }
+
+                // Fallback door check if player clicked right near a door edge/gap
+                if (!interacted) {
+                    const nearDoor = findTargetDoor();
+                    if (nearDoor) {
+                        if (nearDoor.locked) {
+                            interactionPrompt.innerText = "The door is sealed shut!";
+                            interactionPrompt.style.display = 'block';
+                            setTimeout(() => { interactionPrompt.style.display = 'none'; }, 1500);
+                        } else {
+                            setDoorState(nearDoor, !nearDoor.isOpen);
+                        }
+                        interacted = true;
+                    }
+                }
+
+                if (!interacted && bottleCooldown <= 0 && !isAttacking && hasBottleEquipped) {
+                    isAttacking = true;
+                    attackTimer = 0;
+                    bottleCooldown = bossFightActive ? 2.0 : 12.0;
+
+                    playSound('splash');
+                    spawnSplashParticles();
+                    waterLevelMesh.scale.y = 0.72;
+                    waterLevelMesh.position.y = -0.042;
+                    setTimeout(() => {
+                        if (waterLevelMesh) {
+                            waterLevelMesh.scale.y = 1.0;
+                            waterLevelMesh.position.y = -0.02;
+                        }
+                    }, 600);
+
+                    // Hit check against Boiled Principal
+                    raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+                    const monsterHits = raycaster.intersectObject(monster, true);
+                    const distToMonster = Math.hypot(
+                        monster.position.x - camera.position.x,
+                        monster.position.z - camera.position.z
+                    );
+
+                    if ((monsterHits.length > 0 && monsterHits[0].distance < 9.5) || distToMonster < 3.6) {
+                        if (!monsterDead) {
+                            if (bossFightActive) {
+                                monsterHealth = Math.max(0, monsterHealth - 20);
+                                bossHpBar.style.width = `${monsterHealth}%`;
+                                monsterStunned = true;
+                                monsterStunTimer = 0.85;
+
+                                if (monsterHealth <= 0) {
+                                    triggerBossDefeatCutscene();
+                                } else {
+                                    interactionPrompt.innerText = `Direct Splash! Boiled Principal HP: ${monsterHealth} / 100`;
+                                    interactionPrompt.style.display = 'block';
+                                    setTimeout(() => { interactionPrompt.style.display = 'none'; }, 1600);
+                                }
+                            } else {
+                                monsterStunned = true;
+                                monsterStunTimer = 14.0;
+                                interactionPrompt.innerText = "Boiled Principal scorched & stunned for 14 seconds!";
+                                interactionPrompt.style.display = 'block';
+                                setTimeout(() => { interactionPrompt.style.display = 'none'; }, 2500);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function checkReadyToGlueHint() {
+            if (papersFound >= maxPapers && hasGlue && !noteGlued) {
+                objectiveHint.innerText = "All 3 pieces & glue collected! Press T to glue them together!";
+                objectiveHint.style.color = "#55ff88";
+                interactionPrompt.innerText = "All 3 pieces & glue collected! Press T to glue the picture together!";
+                interactionPrompt.style.display = 'block';
+                setTimeout(() => {
+                    if (interactionPrompt.innerText.includes("Press T")) {
+                        interactionPrompt.style.display = 'none';
+                    }
+                }, 4500);
+            }
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // --- FAST SPATIAL AABB COLLISION ---
+        function checkCollision(x, z) {
+            _tempCenter.set(x, 1.0, z);
+            _tempSize.set(PLAYER_RADIUS * 2, 2.0, PLAYER_RADIUS * 2);
+            _tempBox.setFromCenterAndSize(_tempCenter, _tempSize);
+
+            for (let i = 0; i < collidableBoxes.length; i++) {
+                const box = collidableBoxes[i];
+                if (Math.abs(box.min.x - x) > 6 && Math.abs(box.max.x - x) > 6) continue;
+                if (Math.abs(box.min.z - z) > 6 && Math.abs(box.max.z - z) > 6) continue;
+                if (_tempBox.intersectsBox(box)) {
+                    return true;
+                }
+            }
+
+            // Check closed classroom doors
+            for (let i = 0; i < classroomDoors.length; i++) {
+                const d = classroomDoors[i];
+                if (!d.isOpen || d.locked) {
+                    if (Math.abs(d.centerPos.x - x) < 3.5 && Math.abs(d.centerPos.z - z) < 3.5) {
+                        if (_tempBox.intersectsBox(d.box)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        // Prevent the Principal from passing through walls or locked Room 17 boss door
+        function checkMonsterCollision(x, z) {
+            const monsterRadius = 0.45;
+            _tempCenter.set(x, 1.0, z);
+            _tempSize.set(monsterRadius * 2, 2.0, monsterRadius * 2);
+            _tempBox.setFromCenterAndSize(_tempCenter, _tempSize);
+
+            for (let i = 0; i < monsterWallBoxes.length; i++) {
+                const box = monsterWallBoxes[i];
+                if (Math.abs(box.min.x - x) > 6 && Math.abs(box.max.x - x) > 6) continue;
+                if (Math.abs(box.min.z - z) > 6 && Math.abs(box.max.z - z) > 6) continue;
+                if (_tempBox.intersectsBox(box)) {
+                    return true;
+                }
+            }
+
+            // If boss fight is locked inside Room 17, keep him inside
+            if (room17DoorObj && room17DoorObj.locked) {
+                if (_tempBox.intersectsBox(room17DoorObj.box)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function updateHUD(delta) {
+            const cdEl = document.getElementById('cooldown-timer');
+            if (bottleCooldown > 0) {
+                bottleCooldown = Math.max(0, bottleCooldown - delta);
+                cdEl.innerText = `Bottle CD: ${Math.ceil(bottleCooldown)}s`;
+                cdEl.style.color = '#ff4444';
+            } else if (!hasBottleEquipped) {
+                cdEl.innerText = 'Press 1 to Equip Bottle';
+                cdEl.style.color = '#cccccc';
+            } else {
+                cdEl.innerText = 'Bottle Ready (Click to Splash)';
+                cdEl.style.color = '#44bbff';
+            }
+
+            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+            const intersects = raycaster.intersectObjects(interactables, true);
+            let foundPrompt = false;
+            for (let k = 0; k < intersects.length; k++) {
+                if (intersects[k].distance > 6.5) break;
+                const hitObj = intersects[k].object;
+                const targetObj = hitObj.userData.parentGroup || hitObj;
+                if (hitObj.userData.doorRecord) {
+                    const dRec = hitObj.userData.doorRecord;
+                    interactionPrompt.innerText = dRec.locked
+                        ? "Double Doors Sealed"
+                        : (dRec.isOpen ? "Click / Press E to Close Doors" : "Click / Press E to Open Doors");
+                    interactionPrompt.style.display = 'block';
+                    foundPrompt = true;
+                    break;
+                } else if (targetObj.userData.isPaper && intersects[k].distance < 4.5) {
+                    interactionPrompt.innerText = "Click to pick up Ripped Paper";
+                    interactionPrompt.style.display = 'block';
+                    foundPrompt = true;
+                    break;
+                } else if (targetObj.userData.isGlue && intersects[k].distance < 4.5) {
+                    interactionPrompt.innerText = "Click to pick up Bottle of Glue";
+                    interactionPrompt.style.display = 'block';
+                    foundPrompt = true;
+                    break;
+                }
+            }
+            if (!foundPrompt) {
+                const nearDoor = findTargetDoor();
+                if (nearDoor) {
+                    interactionPrompt.innerText = nearDoor.locked
+                        ? "Double Doors Sealed"
+                        : (nearDoor.isOpen ? "Click / Press E to Close Doors" : "Click / Press E to Open Doors");
+                    interactionPrompt.style.display = 'block';
+                    foundPrompt = true;
+                }
+            }
+            if (!foundPrompt && (
+                interactionPrompt.innerText.includes("Click") ||
+                interactionPrompt.innerText === "Double Doors Sealed"
+            )) {
+                interactionPrompt.style.display = 'none';
+            }
+        }
+
+        // --- MAIN GAME LOOP ---
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = Math.min(clock.getDelta(), 0.08);
+            const time = clock.getElapsedTime();
+
+            updateSplashParticles(delta);
+
+            if (playerInvulnerableTimer > 0) {
+                playerInvulnerableTimer -= delta;
+            }
+
+            // 1. JUMPSCARE STATE
+            if (currentState === 'JUMPSCARE') {
+                jumpscareTimer += delta;
+                camera.rotation.x += (Math.random() - 0.5) * 0.45;
+                camera.rotation.y += (Math.random() - 0.5) * 0.45;
+                camera.rotation.z += (Math.random() - 0.5) * 0.35;
+
+                camera.fov = Math.max(22, camera.fov - 80 * delta);
+                camera.updateProjectionMatrix();
+
+                if (jumpscareTimer >= 1.5) {
+                    camera.fov = originalFOV;
+                    camera.updateProjectionMatrix();
+                    currentState = 'GAMEOVER';
+                    document.getElementById('game-over-screen').classList.remove('hidden');
+                    hud.style.display = 'none';
+                }
+            }
+
+            // 2. BOSS DEFEAT CUTSCENE
+            if (currentState === 'BOSS_DEFEAT_CUTSCENE') {
+                cutsceneTimer += delta;
+                camera.lookAt(monster.position.x, 0.35, monster.position.z);
+
+                if (cutsceneTimer >= 2.2) {
+                    whiteFlash.style.opacity = '1';
+                }
+                if (cutsceneTimer >= 3.5) {
+                    startWakeupCutscene();
+                }
+            }
+
+            // 3. WAKE-UP IN NORMAL CLASSROOM CUTSCENE
+            if (currentState === 'WAKEUP_CUTSCENE') {
+                cutsceneTimer += delta;
+                // Rise slightly from slumped desk posture to sitting upright in the desk
+                camera.position.y = Math.min(1.22, 1.05 + cutsceneTimer * 0.05);
+
+                if (cutsceneTimer >= 3.6) {
+                    subtitleBox.style.display = 'none';
+                    currentState = 'VICTORY';
+                    if (controls.isLocked) controls.unlock();
+                    document.getElementById('victory-screen').classList.remove('hidden');
+                }
+            }
+
+            // Smoothly animate all classroom double doors swinging open/closed
+            for (let i = 0; i < classroomDoors.length; i++) {
+                const d = classroomDoors[i];
+                const currentAngle = Math.abs(d.leftLeaf.rotation.y);
+                if (Math.abs(currentAngle - d.targetAngle) > 0.005) {
+                    const nextAngle = currentAngle + (d.targetAngle - currentAngle) * Math.min(1, delta * 8);
+                    d.leftLeaf.rotation.y = d.swingDir * nextAngle;
+                    d.rightLeaf.rotation.y = -d.swingDir * nextAngle;
+                    d.group.updateMatrixWorld();
+                    d.box.setFromObject(d.group);
+                }
+            }
+
+            // 4. ACTIVE GAMEPLAY
+            if (currentState === 'PLAYING') {
+                updateHUD(delta);
+
+                // Check entry into Room 17 once its door has been opened
+                if (hasWarpedTo17 && !bossFightActive && !monsterHiddenUntilDoor) {
+                    const distTo17Center = Math.hypot(
+                        camera.position.x - room17InsidePoint.x,
+                        camera.position.z - room17InsidePoint.z
+                    );
+                    if (distTo17Center < 4.5) {
+                        startRoom17BossFight();
+                    }
+                }
+
+                // Player Movement
+                velocity.x -= velocity.x * 10.0 * delta;
+                velocity.z -= velocity.z * 10.0 * delta;
+
+                if (!viewingNote) {
+                    direction.z = Number(moveForward) - Number(moveBackward);
+                    direction.x = Number(moveRight) - Number(moveLeft);
+                    direction.normalize();
+
+                    const speed = isCrouching ? 16.0 : (isSprinting ? 42.0 : 27.0);
+                    if (moveForward || moveBackward) velocity.z -= direction.z * speed * delta;
+                    if (moveLeft || moveRight) velocity.x -= direction.x * speed * delta;
+                }
+
+                camera.getWorldDirection(_forwardVec);
+                _forwardVec.y = 0;
+                _forwardVec.normalize();
+                _rightVec.crossVectors(_forwardVec, _upVec).normalize();
+
+                const moveDistX = (_rightVec.x * -velocity.x * delta) + (_forwardVec.x * -velocity.z * delta);
+                const moveDistZ = (_rightVec.z * -velocity.x * delta) + (_forwardVec.z * -velocity.z * delta);
+
+                const nextX = camera.position.x + moveDistX;
+                const nextZ = camera.position.z + moveDistZ;
+
+                if (!checkCollision(nextX, camera.position.z)) camera.position.x = nextX;
+                else velocity.x = 0;
+
+                if (!checkCollision(camera.position.x, nextZ)) camera.position.z = nextZ;
+                else velocity.z = 0;
+
+                const isMoving = (moveForward || moveBackward || moveLeft || moveRight) && !viewingNote;
+                const targetHeight = isCrouching ? 0.85 : 1.6;
+                const bobOffset = isMoving ? Math.sin(time * (isSprinting ? 14 : 9)) * 0.045 : 0;
+                camera.position.y += (targetHeight + bobOffset - camera.position.y) * 12 * delta;
+
+                if (isMoving) {
+                    footstepTimer -= delta;
+                    if (footstepTimer <= 0) {
+                        playFootstep();
+                        footstepTimer = isSprinting ? 0.32 : 0.48;
+                    }
+                }
+
+                // Bottle Splash Thrust Animation (Immediate 0.45s splash without cap unscrewing)
+                if (isAttacking && hasBottleEquipped) {
+                    attackTimer += delta;
+                    if (attackTimer < 0.45) {
+                        const splashProgress = attackTimer / 0.45;
+                        const thrust = Math.sin(splashProgress * Math.PI);
+                        rightArmGroup.rotation.x = -thrust * 0.65;
+                        rightArmGroup.position.z = -0.42 - thrust * 0.24;
+                        rightArmGroup.position.y = -0.34 + thrust * 0.08;
+                    } else {
+                        isAttacking = false;
+                        rightArmGroup.rotation.set(0, 0, 0);
+                        rightArmGroup.position.set(0.32, -0.34, -0.42);
+                    }
+                }
+
+                // --- BOILED PRINCIPAL AI & GROUND-PLANTED QUADRUPED ANIMATION ---
+                // Once the picture is glued (endgame/Room 17 phase), he will NOT attack until Room 17's doors are opened for the boss fight
+                if (!monsterDead && !monsterHiddenUntilDoor && (!noteGlued || bossFightActive)) {
+                    const distToPlayer = Math.hypot(
+                        monster.position.x - camera.position.x,
+                        monster.position.z - camera.position.z
+                    );
+
+                    // Principal automatically opens any unlocked classroom door he approaches!
+                    for (let i = 0; i < classroomDoors.length; i++) {
+                        const d = classroomDoors[i];
+                        if (!d.isOpen && !d.locked) {
+                            const distDoor = Math.hypot(
+                                monster.position.x - d.centerPos.x,
+                                monster.position.z - d.centerPos.z
+                            );
+                            if (distDoor < 2.8) {
+                                setDoorState(d, true);
+                            }
+                        }
+                    }
+
+                    if (monsterCooldownFreeze > 0) monsterCooldownFreeze -= delta;
+
+                    if (monsterStunned) {
+                        monsterStunTimer -= delta;
+                        if (monsterStunTimer <= 0) monsterStunned = false;
+
+                        monster.userData.bodyPivot.position.y = 0.28 + Math.sin(time * 28) * 0.02;
+                        monster.userData.bodyPivot.rotation.z = Math.sin(time * 32) * 0.14;
+                        monsterHeadGroup.rotation.z = Math.sin(time * 40) * 0.35;
+                        monsterJaw.rotation.x = 0.55;
+                    } else {
+                        // Check if player's flashlight beam is shining right on him from afar -> creepy freeze pose!
+                        if (isFlashlightOn && !bossFightActive && distToPlayer > 7.5 && distToPlayer < 17.5 && monsterCooldownFreeze <= 0) {
+                            _toMonster.subVectors(monster.position, camera.position).normalize();
+                            camera.getWorldDirection(_forwardVec);
+                            if (_forwardVec.dot(_toMonster) > 0.94 && Math.random() < 0.035) {
+                                monsterFreezeTimer = 0.95 + Math.random() * 0.65;
+                                monsterCooldownFreeze = 6.5;
+                            }
+                        }
+
+                        if (monsterFreezeTimer > 0) {
+                            monsterFreezeTimer -= delta;
+                            monster.lookAt(camera.position.x, monster.position.y, camera.position.z);
+                            monsterHeadGroup.rotation.z = 0.48;
+                            monsterHeadGroup.rotation.x = -0.22;
+                            monsterJaw.rotation.x = 0.45 + Math.sin(time * 45) * 0.08;
+                            monster.userData.bodyPivot.position.y = 0.56;
+                        } else if (distToPlayer < 2.2) {
+                            // Principal CANNOT hit you while you are looking at the glued picture!
+                            if (!viewingNote && playerInvulnerableTimer <= 0) {
+                                playerHealth = Math.max(0, playerHealth - 10);
+                                playerInvulnerableTimer = 1.05;
+
+                                const dmgOverlay = document.getElementById('damage-overlay');
+                                dmgOverlay.style.transition = 'none';
+                                dmgOverlay.style.opacity = '1';
+                                setTimeout(() => {
+                                    dmgOverlay.style.transition = 'opacity 0.75s ease-out';
+                                    dmgOverlay.style.opacity = '0';
+                                }, 40);
+
+                                const hpCounter = document.getElementById('health-counter');
+                                hpCounter.innerText = `Health: ${playerHealth}`;
+                                if (playerHealth <= 30) hpCounter.style.color = '#ff3333';
+                                else if (playerHealth <= 60) hpCounter.style.color = '#ffff33';
+
+                                if (playerHealth <= 0) {
+                                    triggerJumpscare();
+                                } else {
+                                    interactionPrompt.innerText = `The Boiled Principal slashed you! (-10 HP)`;
+                                    interactionPrompt.style.display = 'block';
+                                    setTimeout(() => { interactionPrompt.style.display = 'none'; }, 1200);
+                                }
+                            }
+                        } else {
+                            // Stalk / Surge movement toward player with solid wall collision
+                            const surgeBoost = (!bossFightActive && monsterCooldownFreeze > 4.0) ? 1.55 : 1.0;
+                            const moveSpeed = (bossFightActive ? MONSTER_SPEED_BOSS : MONSTER_SPEED_HALL) * surgeBoost;
+
+                            _dirToPlayer.subVectors(camera.position, monster.position).normalize();
+                            _dirToPlayer.y = 0;
+
+                            const stepX = _dirToPlayer.x * moveSpeed * delta;
+                            const stepZ = _dirToPlayer.z * moveSpeed * delta;
+
+                            // Axis-separated wall sliding so the Principal never clips through walls
+                            if (!checkMonsterCollision(monster.position.x + stepX, monster.position.z)) {
+                                monster.position.x += stepX;
+                            }
+                            if (!checkMonsterCollision(monster.position.x, monster.position.z + stepZ)) {
+                                monster.position.z += stepZ;
+                            }
+
+                            monster.lookAt(camera.position.x, monster.position.y, camera.position.z);
+
+                            // Skittering spider footstep sounds
+                            skitterTimer -= delta * surgeBoost;
+                            if (skitterTimer <= 0 && distToPlayer < 22) {
+                                playSkitterSound(distToPlayer);
+                                skitterTimer = 0.095;
+                            }
+
+                            // SPIDER / ARACHNID SPLAYED SCUTTLE LOCOMOTION
+                            const cycle = time * (bossFightActive ? 18.0 : 15.5 * surgeBoost);
+                            const sweep = 0.52;
+
+                            // Alternating spider tripod-style leg phases
+                            const phaseA = Math.sin(cycle);
+                            const phaseB = Math.sin(cycle + Math.PI);
+                            const liftA = Math.max(0, Math.cos(cycle));
+                            const liftB = Math.max(0, Math.cos(cycle + Math.PI));
+
+                            // Low suspended spider body with rapid lateral darting sway
+                            monster.userData.bodyPivot.position.y = 0.44 - Math.abs(Math.sin(cycle)) * 0.025;
+                            monster.userData.bodyPivot.rotation.z = Math.sin(cycle) * 0.08;
+                            monster.userData.torso.rotation.x = Math.PI * 0.48 + Math.cos(cycle * 2) * 0.03;
+
+                            if (monster.userData.tie) {
+                                monster.userData.tie.rotation.z = Math.sin(cycle) * 0.35;
+                            }
+
+                            // Animate splayed spider arm (sweeps horizontally Y & lifts Z/X like a spider leg)
+                            function updateSpiderArm(arm, side, phase, lift) {
+                                arm.shoulder.rotation.y = side * phase * sweep;
+                                arm.shoulder.rotation.z = side * lift * 0.24;
+                                arm.elbow.rotation.z = side * (-lift * 0.32);
+                                arm.elbow.rotation.x = -phase * 0.22;
+                                arm.handPivot.rotation.z = -arm.shoulder.rotation.z - arm.elbow.rotation.z;
+                            }
+
+                            // Animate splayed spider hind leg
+                            function updateSpiderLeg(leg, side, phase, lift) {
+                                leg.hip.rotation.y = side * phase * sweep * 0.95;
+                                leg.hip.rotation.z = side * lift * 0.26;
+                                leg.knee.rotation.z = side * (-lift * 0.34);
+                                leg.knee.rotation.x = phase * 0.22;
+                                leg.footPivot.rotation.z = -leg.hip.rotation.z - leg.knee.rotation.z;
+                            }
+
+                            updateSpiderArm(monster.userData.armL, -1, phaseA, liftA);
+                            updateSpiderLeg(monster.userData.legR, 1, phaseA, liftA);
+                            updateSpiderArm(monster.userData.armR, 1, phaseB, liftB);
+                            updateSpiderLeg(monster.userData.legL, -1, phaseB, liftB);
+
+                            // Head locked onto player with eerie arachnid twitching & silent jaw chatter
+                            const twitch = Math.sin(time * 31) * Math.sin(time * 9) * 0.18;
+                            monsterHeadGroup.rotation.z = twitch;
+                            monsterHeadGroup.rotation.x = -0.18 + Math.cos(cycle * 2) * 0.06;
+                            monsterJaw.rotation.x = 0.22 + Math.abs(Math.sin(time * 22)) * 0.26;
+                        }
+                    }
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Start the game engine and animation loop
+        init();
+        animate();
+    </script>
+</body>
+</html>
